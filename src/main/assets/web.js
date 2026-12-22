@@ -65,7 +65,7 @@ if (window.Nativo) {
 
   window.Nativo = {
     web: true,
-    listo() { juntar(); verDescargas(); },
+    listo() { juntar(); verDescargas().then(avisarGustos); setInterval(avisarGustos, 3600e3); },
     tocar(id, t) {
       soltar();
       actual = id;
@@ -141,9 +141,35 @@ if (window.Nativo) {
 
   const mandar = (ruta, body) => fetch(ruta, { method: 'POST', headers: { 'X-TeleRetro': '1' }, body });
 
-  function ajustesDeCompu(compartir) {
-    const otros = Nativo.ajustes.filter(a => !['compartir', 'acceso'].includes(a[0]));
-    const nuevos = [['compartir', 'Compartir mis videos', compartir ? 'Sí, con las teles de este wifi' : 'No, solo en esta compu', () => mandar('compartir?si=' + (compartir ? 0 : 1)).then(() => { ajustesDeCompu(!compartir); pintarMenu('compartir'); })]];
+  const CALIDADES = { baja: 'Baja (360p), pesa menos', media: 'Media (720p)', alta: 'Alta (1080p)' };
+  const otra = (lista, x) => lista[(lista.indexOf(x) + 1) % lista.length];
+  const misGustos = () => preferidos(mem.leer('vistas', {}), favoritos());
+
+  /** Le dice a la compu qué canales ves más. Contesta cuando ya eligió qué guardar. */
+  const avisarGustos = () => mandar('gustos', misGustos().join()).then(verDescargas).catch(() => {});
+
+  function ajustesDeCompu({ ajustes: a, solos, puede }) {
+    const otros = Nativo.ajustes.filter(x => !['compartir', 'auto', 'calidad', 'gigas', 'vaciar', 'acceso'].includes(x[0]));
+    const poner = (nombre, valor) => async () => {
+      await mandar(`ajuste?nombre=${nombre}&valor=${valor}`);
+      await verDescargas();
+      if (visible('menu')) pintarMenu(nombre);
+      if (nombre === 'auto' && valor) avisarGustos();
+    };
+    const nombres = misGustos().map(id => (canales.find(c => c.id === id) || {}).nombre).filter(Boolean);
+    const nuevos = [];
+    if (puede) {
+      nuevos.push(['auto', 'Guardar videos solos', !a.auto ? 'Nunca, yo los descargo' : nombres.length ? 'Sí: ' + nombres.slice(0, 2).join(', ') + (nombres.length > 2 ? ` y ${nombres.length - 2} más` : '') : 'Sí, cuando sepa qué canales ves más', poner('auto', a.auto ? 0 : 1)]);
+      nuevos.push(['calidad', 'Calidad al descargar', CALIDADES[a.calidad], poner('calidad', otra(Object.keys(CALIDADES), a.calidad))]);
+      if (a.auto) nuevos.push(['gigas', 'Espacio para los que se guardan solos', a.gigas + ' GB', poner('gigas', otra([5, 10, 25, 50], a.gigas))]);
+      if (solos.cuantos) nuevos.push(['vaciar', 'Borrar los que se guardaron solos', `${solos.cuantos} ${solos.cuantos === 1 ? 'video' : 'videos'}, ${(solos.bytes / 1e9).toFixed(1)} GB`, () => {
+        const b = foco.lastChild;
+        if (b.dataset.seguro) return mandar('vaciar').then(verDescargas).then(() => pintarMenu('auto'));
+        b.dataset.seguro = 1;
+        b.textContent = 'Presiona otra vez para borrarlos';
+      }]);
+    }
+    nuevos.push(['compartir', 'Compartir mis videos', a.compartir ? 'Sí, con las teles de este wifi' : 'No, solo en esta compu', poner('compartir', a.compartir ? 0 : 1)]);
     if (!Google.listo()) nuevos.push(['acceso', 'Cargar acceso de Google', 'Tu archivo acceso-google.js', () => elegir(i => { i.accept = '.js,.json,.txt'; }, async ([f]) => {
       const r = await mandar('acceso', await f.text());
       if (r.ok) location.reload(); else abrirPanel('Archivo equivocado', 'Ahí no viene un acceso de Google. Usa tu archivo acceso-google.js.');
@@ -157,7 +183,7 @@ if (window.Nativo) {
     if (!d || !d.files || este !== turno) return;
     Nativo.cola = d.cola;
     if (d.puede) Nativo.descargar = (id, titulo) => mandar(`descargar?${new URLSearchParams({ id, titulo })}`).then(verDescargas);
-    if (d.compartir !== undefined) ajustesDeCompu(d.compartir);
+    if (d.ajustes) ajustesDeCompu(d);
     if (d.files.join() !== bajados.map(a => a.ruta).join()) {
       bajados = d.files.map(ruta => ({ ruta, de: 'descargas/' + ruta.split('/').map(encodeURIComponent).join('/') }));
       juntar();

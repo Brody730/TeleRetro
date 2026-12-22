@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { leerCsv, tema, porTema, armarCanales, comerciales, avanzar } = require('../src/main/assets/canales.js');
+const { leerCsv, tema, porTema, armarCanales, comerciales, preferidos, avanzar } = require('../src/main/assets/canales.js');
 
 const id = c => 'UC' + c.repeat(22);
 const csv = `ID del canal,URL del canal,Título del canal\r\n${id('a')},http://x,Uno\r\n${id('b')},http://x,"Dos, el ""bueno"""\r\n\r\nbasura`;
@@ -41,6 +41,12 @@ assert.deepStrictEqual(avanzar(['a', 'b', 'c'], 0, 130, d), { i: 2, t: 10 });
 assert.deepStrictEqual(avanzar(['a', 'b', 'c'], 2, 65, d), { i: 0, t: 5 });
 assert.deepStrictEqual(avanzar(['a', 'x', 'c'], 0, 500, d), { i: 1, t: 400 }); // duración desconocida: ahí se detiene
 assert.deepStrictEqual(avanzar(['a'], 0, 250, d), { i: 0, t: 50 });
+assert.deepStrictEqual(preferidos({ [id('a')]: 400, [id('b')]: 9000, [id('c')]: 20, 'usb:Pelis': 9999 }, [id('d'), id('b')]), [id('b'), id('a'), id('d')], 'lo que más ves, sin repetir y completado con favoritos');
+
+const { elegir } = require('../descargas.js');
+const v = (i, duration = 600, availability = null) => ({ id: i, duration, availability });
+assert.deepStrictEqual(elegir([[v('a1'), v('a2'), v('a3')], [v('b1', 9000), v('b2', 60, 'subscriber_only'), v('b3')]], new Set(['a1']), 3).map(x => x.id), ['a2', 'b3', 'a3']);
+
 // El código QR: estos dibujos ya se leyeron bien con un lector aparte (OpenCV), así que no deben cambiar.
 const { qr } = require('../src/main/assets/qr.js');
 const huella = t => require('crypto').createHash('sha1').update(qr(t).join('')).digest('hex').slice(0, 12);

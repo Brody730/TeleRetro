@@ -189,6 +189,14 @@ function guardarPunto() {
   if (p.k) mem.guardar('punto:' + ch.id, { ...p, at: Date.now() });
 }
 
+/** Segundos que has visto cada canal de YouTube. Sirve para guardar solos los que más ves; no sale de este aparato. */
+function contarVisto() {
+  if (ch.files || ch.videos) return;
+  const vistas = mem.leer('vistas', {});
+  vistas[ch.id] = (vistas[ch.id] || 0) + 10;
+  mem.guardar('vistas', vistas);
+}
+
 async function arrancar() {
   const este = ch, p = puntoVivo();
   espera = 0;
@@ -419,7 +427,7 @@ setInterval(() => {
   }
   if (pausado) return;
   if (suena) {
-    if (++visto % 10 === 0) guardarPunto();
+    if (++visto % 10 === 0) { guardarPunto(); contarVisto(); }
     if (visto >= CADA_CUANTO && !['menu', 'opciones', 'clave', 'panel'].some(visible)) empezarCorte();
   } else if (!ch.files && ++espera === 8 && yt && $('aviso').hidden && listaFallida()) {
     otraLista();

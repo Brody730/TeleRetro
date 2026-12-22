@@ -1,5 +1,5 @@
 'use strict';
-// Funciones puras: arman la lista de canales y su programación. Se prueban con `node prueba.js`.
+// Funciones puras: arman la lista de canales y su programación. Se prueban con `npm test`.
 
 const sinAcentos = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const esFoto = ruta => /\.(jpe?g|png)$/i.test(ruta);
@@ -62,6 +62,12 @@ function armarCanales({ files, suscritos, catalogo, favoritos, aptos, ninos }) {
   return [...todos.filter(fav), ...todos.filter(c => !fav(c))];
 }
 
+/** De qué canales se guardan videos solos: los cinco que más ves (cinco minutos o más) y, si faltan, tus favoritos. */
+function preferidos(vistas, favoritos) {
+  const vistos = Object.keys(vistas).filter(id => vistas[id] >= 300).sort((a, b) => vistas[b] - vistas[a]);
+  return [...new Set([...vistos, ...favoritos])].filter(id => /^UC[\w-]{22}$/.test(id)).slice(0, 5);
+}
+
 const comerciales = files => files.filter(f => sinAcentos(f.ruta).startsWith('comerciales/'));
 
 /** Mientras no ves un canal, su programación sigue: pasa de video en video hasta donde se conozcan las duraciones. */
@@ -73,4 +79,4 @@ function avanzar(claves, i, t, duraciones) {
   return { i, t };
 }
 
-if (typeof module !== 'undefined') module.exports = { leerCsv, tema, porTema, armarCanales, comerciales, esFoto, avanzar };
+if (typeof module !== 'undefined') module.exports = { leerCsv, tema, porTema, armarCanales, comerciales, preferidos, esFoto, avanzar };

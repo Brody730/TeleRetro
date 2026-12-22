@@ -71,6 +71,18 @@ Las condiciones de YouTube solo permiten descargar por este medio videos tuyos, 
 
 La app de Android no descarga: ahí se ven desde la USB o la memoria.
 
+### Que se guarden solos
+
+En Ajustes, **Guardar videos solos**. Está apagado hasta que lo prendas.
+
+- La app cuenta cuánto ves cada canal de YouTube y elige los cinco que más ves (cinco minutos o más). Si faltan, usa tus favoritos. Ese dato no sale de tu compu.
+- De cada uno baja los videos **con más vistas**, de una hora o menos y sin repetir: hasta 10 cada 12 horas, mientras TeleRetro esté abierta.
+- **Calidad al descargar:** baja (360p), media (720p) o alta (1080p). También vale para lo que descargas tú.
+- **Espacio para los que se guardan solos:** 5, 10, 25 o 50 GB. Al llenarse se renuevan los que tengan más de una semana. Siempre deja 5 GB libres en el disco.
+- Lo que tú descargas nunca se borra solo. Si pides descargar uno que ya se había guardado solo, pasa a ser tuyo.
+
+Se ven en Mis videos, junto a lo demás. Para verlos en la tele o el celular sin internet, cópialos a la USB o a la memoria dentro de una carpeta `TeleRetro`.
+
 **Compartir mis videos** (en Ajustes, apagado al principio) deja que las otras teles de tu wifi vean lo descargado y usen tu acceso de Google.
 
 ## En el navegador

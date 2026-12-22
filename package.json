@@ -21,7 +21,7 @@
     "appId": "mx.teleretro",
     "artifactName": "TeleRetro-${os}-${arch}.${ext}",
     "directories": { "output": "instaladores" },
-    "files": ["escritorio.js", "servidor.js", "control.js", "src/main/assets/**", "!src/main/assets/acceso-google.js"],
+    "files": ["escritorio.js", "servidor.js", "control.js", "descargas.js", "src/main/assets/**", "!src/main/assets/acceso-google.js"],
     "icon": "src/main/assets/icono-512.png",
     "win": { "target": "nsis" },
     "mac": { "target": [{ "target": "dmg", "arch": ["arm64", "x64"] }], "identity": "-", "hardenedRuntime": false, "category": "public.app-category.entertainment" },

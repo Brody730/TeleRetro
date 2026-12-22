@@ -5,6 +5,7 @@ node_modules/
 instaladores/
 descargas/
 ajustes.json
+guardados.json
 TeleRetro.apk
 # Tu acceso de Google: nunca se sube.
 acceso-google.js

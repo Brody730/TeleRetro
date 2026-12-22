@@ -20,14 +20,13 @@ adb forward tcp:9123 tcp:8123
 codigo=$(adb shell cat /data/data/mx.teleretro/shared_prefs/control.xml | grep -oE '[0-9]{6}' | head -1)
 tele '' | grep -q 'Control de TeleRetro'
 tele "/estado?c=$codigo" | tee capturas/estado-1.txt
-tele "/orden?c=$codigo" -d '{"t":"lista"}'; sleep 3; foto 2-menu
-tele "/orden?c=$codigo" -d '{"t":"lista"}'; sleep 2
-for i in $(seq 40); do # sube de canal hasta llegar a la carpeta Peliculas
-  tele "/estado?c=$codigo" | grep -q '"nombre":"Peliculas"' && break
-  tele "/orden?c=$codigo" -d '{"t":"arriba"}'; sleep 1.5
-done
-sleep 8; foto 3-video
-tele "/estado?c=$codigo" | tee capturas/estado-2.txt | grep -q '"nombre":"Peliculas"'
+grep -q '"nombre":"Peliculas"' capturas/estado-1.txt
+# El emulador dibuja sin tarjeta gráfica: una pantalla nueva puede tardar 10 segundos.
+tele "/orden?c=$codigo" -d '{"t":"lista"}'; sleep 14; foto 2-menu
+tele "/orden?c=$codigo" -d '{"t":"lista"}'; sleep 3
+tele "/orden?c=$codigo" -d '{"t":"arriba"}'; sleep 25; foto 3-youtube
+tele "/estado?c=$codigo" | tee capturas/estado-2.txt
+! grep -q '"nombre":"Peliculas"' capturas/estado-2.txt
 adb logcat -d > capturas/registro.txt
 adb shell pidof mx.teleretro
 if grep -E 'FATAL EXCEPTION|Uncaught .*mx\.teleretro' capturas/registro.txt; then exit 1; fi

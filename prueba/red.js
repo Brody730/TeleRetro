@@ -1,6 +1,6 @@
 // Prueba el servidor de la compu y el control remoto, el de aquí y el de Android (Control.java), con peticiones de verdad.
 const assert = require('assert'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), { spawn, spawnSync } = require('child_process');
-const { iniciar } = require('../servidor.js'), { direccion } = require('../control.js');
+const { iniciar } = require('../servidor.js'), descargas = require('../descargas.js'), { direccion } = require('../control.js');
 
 const pedir = (base, ruta, { cuerpo, ...o } = {}) => new Promise((listo, fallo) => {
   const q = http.request(base + ruta, { agent: false, ...o }, r => {
@@ -32,6 +32,9 @@ async function revisarControl(base, recibida) {
   fs.mkdirSync(path.join(destino, 'Canal'), { recursive: true });
   fs.writeFileSync(path.join(destino, 'Canal', 'a.mp4'), 'x'.repeat(1000));
   fs.writeFileSync(path.join(carpeta, 'secreto.mp4'), 'no');
+  const auto = n => ({ id: n, ruta: path.join(destino, 'Canal', n + '.mp4'), bytes: 6e9 }), hay = n => fs.existsSync(path.join(destino, 'Canal', n));
+  for (const n of ['viejo.mp4', 'viejo.jpg', 'nuevo.mp4']) fs.writeFileSync(path.join(destino, 'Canal', n), 'x');
+  fs.writeFileSync(path.join(carpeta, 'guardados.json'), JSON.stringify([{ ...auto('viejo'), cuando: Date.now() - 8 * 86400e3 }, { ...auto('nuevo'), cuando: Date.now() }]));
   const s = await iniciar({ puerto: 0, destino, datos: carpeta }), puerto = s.address().port;
   const aqui = 'http://127.0.0.1:' + puerto, wifi = `http://${await direccion()}:${puerto}`;
 
@@ -44,6 +47,17 @@ async function revisarControl(base, recibida) {
   await revisarControl(aqui, recibida);
 
   const mio = { method: 'POST', headers: { 'X-TeleRetro': '1' } };
+
+  // Lo que se guarda solo: al llenarse el espacio se renueva lo automático viejo y nunca lo tuyo
+  assert.strictEqual((await pedir(aqui, '/ajuste?nombre=gigas&valor=5', mio)).codigo, 204);
+  assert.strictEqual((await pedir(aqui, '/ajuste?nombre=gigas&valor=9999', mio)).codigo, 400);
+  assert.strictEqual((await pedir(aqui, '/ajuste?nombre=calidad&valor=__proto__', mio)).codigo, 400);
+  assert.strictEqual(descargas.hayLugar(), false, 'lo nuevo ya llena el espacio');
+  assert.deepStrictEqual([hay('viejo.mp4'), hay('viejo.jpg'), hay('nuevo.mp4'), hay('a.mp4')], [false, false, true, true]);
+  assert.strictEqual((await pedir(aqui, '/vaciar', mio)).codigo, 204);
+  assert.strictEqual(descargas.hayLugar(), true);
+  assert.strictEqual((await pedir(aqui, '/gustos', { ...mio, cuerpo: 'UCaaa,--exec' })).codigo, 204, 'apagado no hace nada');
+
   assert.deepStrictEqual(JSON.parse((await pedir(aqui, '/descargas')).texto).files, ['Canal/a.mp4']);
   assert.strictEqual((await pedir(aqui, '/descargas/Canal/a.mp4', { headers: { Range: 'bytes=0-9' } })).texto, 'x'.repeat(10));
   assert.strictEqual((await pedir(aqui, '/descargas/..%2fsecreto.mp4')).codigo, 403);
@@ -55,9 +69,9 @@ async function revisarControl(base, recibida) {
     assert.strictEqual((await pedir(wifi, '/')).codigo, 200);
     assert.strictEqual((await pedir(wifi, '/descargas')).codigo, 403, 'nadie más ve tus videos si no los compartes');
     assert.strictEqual((await pedir(wifi, '/acceso-google.js')).texto, '');
-    await pedir(aqui, '/compartir?si=1', mio);
+    await pedir(aqui, '/ajuste?nombre=compartir&valor=1', mio);
     assert.strictEqual((await pedir(wifi, '/descargas/Canal/a.mp4')).texto.length, 1000);
-    assert.strictEqual((await pedir(wifi, '/compartir?si=0', mio)).codigo, 403);
+    assert.strictEqual((await pedir(wifi, '/ajuste?nombre=compartir&valor=0', mio)).codigo, 403);
     assert.strictEqual((await pedir(wifi, '/descargar?id=aaaaaaaaaaa', mio)).codigo, 403);
   }
   oreja.destroy();
