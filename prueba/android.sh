@@ -26,7 +26,7 @@ tele "/orden?c=$codigo" -d '{"t":"lista"}'; sleep 14; foto 2-menu
 tele "/orden?c=$codigo" -d '{"t":"lista"}'; sleep 3
 tele "/orden?c=$codigo" -d '{"t":"arriba"}'; sleep 25; foto 3-youtube
 tele "/estado?c=$codigo" | tee capturas/estado-2.txt
-! grep -q '"nombre":"Peliculas"' capturas/estado-2.txt
+if grep -q '"nombre":"Peliculas"' capturas/estado-2.txt; then echo 'No cambió de canal'; exit 1; fi
 adb logcat -d > capturas/registro.txt
 adb shell pidof mx.teleretro
 if grep -E 'FATAL EXCEPTION|Uncaught .*mx\.teleretro' capturas/registro.txt; then exit 1; fi
