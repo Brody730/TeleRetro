@@ -1,0 +1,13 @@
+{
+  "id": "mx.teleretro",
+  "version": "1.1.0",
+  "vendor": "TeleRetro",
+  "type": "web",
+  "main": "index.html",
+  "title": "TeleRetro",
+  "icon": "icono.png",
+  "largeIcon": "icono-grande.png",
+  "bgColor": "#10151b",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true
+}

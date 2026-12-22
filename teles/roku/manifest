@@ -1,0 +1,12 @@
+title=TeleRetro
+subtitle=Tus videos, como en la tele
+major_version=1
+minor_version=1
+build_version=0
+ui_resolutions=hd
+mm_icon_focus_hd=pkg:/images/icono_hd.png
+mm_icon_focus_fhd=pkg:/images/icono_fhd.png
+splash_screen_hd=pkg:/images/portada_hd.png
+splash_screen_fhd=pkg:/images/portada_fhd.png
+splash_color=#10151B
+splash_min_time=500

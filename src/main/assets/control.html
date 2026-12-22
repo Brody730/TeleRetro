@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es-MX">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#10151b">
+<title>Control de TeleRetro</title>
+<style>
+  :root { --tinta: #f6f7f8; --tenue: rgba(246, 247, 248, .74); --lado: min(74vw, 40vh); }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #10151b; overscroll-behavior: none; touch-action: manipulation; }
+  body { color: var(--tinta); font: 500 16px/1.3 "SF Pro Display", "Segoe UI Variable Display", Roboto, "Segoe UI", sans-serif; -webkit-user-select: none; user-select: none; }
+  button, input { font: inherit; color: inherit; border: 0; background: none; }
+  [hidden] { display: none !important; }
+  svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  #fondo { position: fixed; left: -20%; top: -20%; width: 140%; height: 140%; object-fit: cover; filter: blur(44px) saturate(1.5) brightness(.5); }
+  #fondo:not([src]) { display: none; }
+  main { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 100%; max-width: 460px; margin: auto; padding: calc(env(safe-area-inset-top) + 22px) 22px calc(env(safe-area-inset-bottom) + 22px); }
+  .vidrio { background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 1.5px 1px -.5px rgba(255, 255, 255, .7), inset 0 -1.5px 2px -1px rgba(255, 255, 255, .35), 0 8px 24px rgba(0, 0, 0, .28); }
+  header { width: 100%; min-height: 56px; }
+  h1 { font-size: 24px; font-weight: 650; letter-spacing: -.02em; }
+  h1, #titulo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #titulo { color: var(--tenue); }
+
+  #cruz { position: relative; width: var(--lado); height: var(--lado); border-radius: 50%; }
+  #cruz button { position: absolute; display: flex; align-items: center; justify-content: center; width: 34%; height: 34%; border-radius: 50%; }
+  #cruz [data-t=arriba] { left: 33%; top: 0; } #cruz [data-t=abajo] { left: 33%; bottom: 0; }
+  #cruz [data-t=izq] { left: 0; top: 33%; } #cruz [data-t=der] { right: 0; top: 33%; }
+  #cruz [data-t=ok] { left: 32%; top: 32%; width: 36%; height: 36%; font-size: 22px; font-weight: 650; }
+  .fila { display: flex; justify-content: space-between; width: 100%; }
+  .fila button { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 23%; height: 62px; border-radius: 22px; font-size: 13px; font-weight: 600; }
+  button { transition: background .12s, transform .12s; }
+  button.toca { background: rgba(255, 255, 255, .92); color: #10151b; transform: scale(.95); }
+  form { display: flex; width: 100%; }
+  input { flex: 1; min-width: 0; height: 50px; padding: 0 20px; border-radius: 25px; font-size: 16px; user-select: text; -webkit-user-select: text; outline: 0; }
+  input:focus { background: rgba(255, 255, 255, .22); }
+  input::placeholder { color: var(--tenue); }
+  form button { height: 50px; margin-left: 10px; padding: 0 20px; border-radius: 25px; font-weight: 600; }
+  #entrada { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; padding: 28px; background: rgba(16, 21, 27, .9); }
+  #entrada p { margin: 8px 0 20px; color: var(--tenue); }
+  #entrada input { font-size: 24px; letter-spacing: .2em; }
+  @media (orientation: landscape) and (max-height: 520px) { :root { --lado: 40vh; } main { padding-top: 10px; padding-bottom: 10px; } .fila button { height: 40px; } .fila svg { display: none; } input, form button { height: 40px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-arriba" viewBox="0 0 24 24"><path d="m6 14.5 6-6 6 6"/></symbol>
+  <symbol id="i-abajo" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+  <symbol id="i-izq" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+  <symbol id="i-der" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+  <symbol id="i-atras" viewBox="0 0 24 24"><path d="M9.5 5.5 5 10l4.5 4.5M5 10h9a5 5 0 0 1 0 10h-3"/></symbol>
+  <symbol id="i-lista" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></symbol>
+  <symbol id="i-corazon" viewBox="0 0 24 24"><path d="M12 20.3 4.6 13a4.9 4.9 0 0 1 0-7 4.9 4.9 0 0 1 7 0l.4.5.4-.5a4.9 4.9 0 0 1 7 0 4.9 4.9 0 0 1 0 7z"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></symbol>
+  <symbol id="i-regresar" viewBox="0 0 24 24"><path d="M12 6v12l-7.5-6zM20 6v12l-7.5-6z"/></symbol>
+  <symbol id="i-adelantar" viewBox="0 0 24 24"><path d="M12 6v12l7.5-6zM4 6v12l7.5-6z"/></symbol>
+  <symbol id="i-menos" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol>
+</svg>
+
+<img id="fondo" alt="">
+<main>
+  <header><h1 id="nombre">TeleRetro</h1><p id="titulo" role="status">Conectando…</p></header>
+  <div id="cruz" class="vidrio">
+    <button data-t="arriba" aria-label="Arriba o canal siguiente"><svg><use href="#i-arriba"/></svg></button>
+    <button data-t="izq" aria-label="Izquierda o programa anterior"><svg><use href="#i-izq"/></svg></button>
+    <button data-t="ok" class="vidrio">OK</button>
+    <button data-t="der" aria-label="Derecha o programa siguiente"><svg><use href="#i-der"/></svg></button>
+    <button data-t="abajo" aria-label="Abajo o canal anterior"><svg><use href="#i-abajo"/></svg></button>
+  </div>
+  <div class="fila">
+    <button data-t="atras" class="vidrio"><svg><use href="#i-atras"/></svg>Atrás</button>
+    <button data-t="lista" class="vidrio"><svg><use href="#i-lista"/></svg>Menú</button>
+    <button data-t="menu" class="vidrio"><svg><use href="#i-corazon"/></svg>Marcar</button>
+    <button data-t="pausa" class="vidrio"><svg><use href="#i-pausa"/></svg>Pausa</button>
+  </div>
+  <div class="fila">
+    <button data-t="volmenos" class="vidrio" aria-label="Bajar volumen"><svg><use href="#i-menos"/></svg>Volumen</button>
+    <button data-t="volmas" class="vidrio" aria-label="Subir volumen"><svg><use href="#i-mas"/></svg>Volumen</button>
+    <button data-t="regresar" class="vidrio" aria-label="Regresar 30 segundos"><svg><use href="#i-regresar"/></svg>30 s</button>
+    <button data-t="adelantar" class="vidrio" aria-label="Adelantar 30 segundos"><svg><use href="#i-adelantar"/></svg>30 s</button>
+  </div>
+  <form id="buscar"><input id="texto" class="vidrio" placeholder="Buscar en YouTube" autocomplete="off" enterkeyhint="search" maxlength="80"><button class="vidrio">Buscar</button></form>
+</main>
+<section id="entrada" hidden>
+  <h1>Escribe el código</h1><p>Sale en la tele: Ajustes, Usar mi celular como control.</p>
+  <form id="conectar"><input id="codigo" class="vidrio" inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="off" aria-label="Código de 6 números" required><button class="vidrio">Conectar</button></form>
+</section>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let codigo = (/^#(\d{6})$/.exec(location.hash) || [])[1] || '';
+
+const decir = (nombre, titulo) => { $('nombre').textContent = nombre; $('titulo').textContent = titulo; };
+
+async function pedir(ruta, dato) {
+  const freno = new AbortController(), alto = setTimeout(() => freno.abort(), 4000);
+  try {
+    const r = await fetch(`/control/${ruta}?c=${codigo}`, { signal: freno.signal, ...(dato && { method: 'POST', body: JSON.stringify(dato) }) });
+    if (r.status === 429) decir('Espera un minuto', 'Hubo muchos códigos equivocados.');
+    else if (r.status === 404) decir('No encuentro la tele', 'Revisa que TeleRetro esté abierta y que el código sea ' + codigo + '.');
+    return r.ok && r;
+  } catch (e) { decir('Sin conexión', 'El celular y la tele deben estar en el mismo wifi.'); } finally { clearTimeout(alto); }
+}
+
+async function mirar() {
+  if (!codigo || document.hidden) return;
+  const r = await pedir('estado');
+  if (!r) return;
+  const e = await r.json();
+  decir(e.nombre || 'TeleRetro', e.titulo || '');
+  if (!/^https:\/\//.test(e.imagen || '')) $('fondo').removeAttribute('src');
+  else if ($('fondo').src !== e.imagen) $('fondo').src = e.imagen;
+  $('buscar').hidden = !!e.ninos;
+}
+
+async function mandar(t, r) {
+  if (await pedir('orden', { t, r })) setTimeout(mirar, 300);
+}
+
+// Las flechas y el volumen se repiten si los dejas presionados.
+const REPITEN = ['arriba', 'abajo', 'izq', 'der', 'volmas', 'volmenos'];
+let repite = 0;
+const soltar = () => { clearInterval(repite); document.querySelectorAll('.toca').forEach(b => b.classList.remove('toca')); };
+for (const b of document.querySelectorAll('[data-t]')) {
+  const t = b.dataset.t;
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    soltar();
+    b.classList.add('toca');
+    if (navigator.vibrate) navigator.vibrate(12);
+    mandar(t, false);
+    if (REPITEN.includes(t)) { const desde = Date.now(); repite = setInterval(() => { if (Date.now() - desde > 450) mandar(t, true); }, 170); }
+  });
+  b.addEventListener('click', e => { if (e.detail === 0) mandar(t, false); }); // teclado o lector de pantalla
+}
+for (const e of ['pointerup', 'pointercancel', 'blur']) addEventListener(e, soltar);
+addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
+
+$('buscar').onsubmit = async e => {
+  e.preventDefault();
+  const texto = $('texto').value.trim();
+  if (texto && await pedir('orden', { texto })) { $('texto').blur(); setTimeout(mirar, 300); }
+};
+$('conectar').onsubmit = e => {
+  e.preventDefault();
+  codigo = $('codigo').value;
+  location.hash = codigo;
+  $('entrada').hidden = true;
+  mirar();
+};
+$('entrada').hidden = !!codigo;
+mirar();
+setInterval(mirar, 2000);
+document.addEventListener('visibilitychange', mirar);
+</script>
+</html>

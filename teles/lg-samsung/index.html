@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- TeleRetro para LG (webOS) y Samsung (Tizen): pregunta la dirección de tu compu y abre la tele que está ahí. -->
+<html lang="es-MX">
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>TeleRetro</title>
+<style>
+  html, body { height: 100%; margin: 0; background: #10151b; color: #f6f7f8; font: 500 34px/1.4 sans-serif; }
+  main { position: absolute; left: 0; right: 0; top: 50%; -webkit-transform: translateY(-50%); transform: translateY(-50%); width: 1100px; margin: auto; text-align: center; }
+  h1 { margin: 0; font-size: 110px; letter-spacing: -.03em; }
+  p { margin: 20px 0 40px; color: #c0c4c9; }
+  input, button { box-sizing: border-box; height: 96px; border: 4px solid transparent; border-radius: 48px; font: inherit; color: inherit; background: #343c46; text-align: center; }
+  input { width: 560px; }
+  button { width: 280px; margin-left: 20px; }
+  input:focus, button:focus { outline: 0; border-color: #fff; }
+</style>
+<main>
+  <h1>TeleRetro</h1>
+  <p id="aviso" role="status">Escribe la dirección de tu compu. Sale en TeleRetro: Ajustes, Usar mi celular como control.</p>
+  <form id="forma"><input id="compu" type="text" placeholder="192.168.1.38" autocomplete="off" aria-label="Dirección de tu compu"><button>Conectar</button></form>
+</main>
+<script>
+var compu = document.getElementById('compu'), aviso = document.getElementById('aviso'), espera = 0;
+function decir(t) { aviso.textContent = t; }
+function conectar() {
+  var ip = compu.value.replace(/^\s*(http:\/\/)?|[:\/].*$|\s+$/g, '');
+  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return decir('Escribe solo los números, por ejemplo 192.168.1.38');
+  decir('Buscando tu compu…');
+  var prueba = new Image(), alto = setTimeout(function () { prueba.onerror(); }, 6000);
+  prueba.onload = function () { clearTimeout(alto); localStorage.setItem('compu', ip); location.href = 'http://' + ip + ':8123/'; };
+  prueba.onerror = function () { clearTimeout(alto); prueba.onload = prueba.onerror = null; decir('No encuentro la compu. Abre TeleRetro ahí y revisa que las dos estén en el mismo wifi.'); compu.focus(); };
+  prueba.src = 'http://' + ip + ':8123/icono-192.png?' + Date.now();
+}
+document.getElementById('forma').onsubmit = function (e) { e.preventDefault(); clearTimeout(espera); conectar(); };
+document.addEventListener('keydown', function (e) {
+  if (espera) { clearTimeout(espera); espera = 0; decir('Cambia la dirección o presiona Conectar.'); }
+  if (e.keyCode === 39) document.querySelector('button').focus();
+  if (e.keyCode === 37 && document.activeElement.tagName === 'BUTTON') compu.focus();
+  if (e.keyCode === 10009 && window.tizen) tizen.application.getCurrentApplication().exit();
+  if (e.keyCode === 461) window.close();
+});
+compu.value = localStorage.getItem('compu') || '';
+if (compu.value) { decir('Conectando con ' + compu.value + '… Presiona cualquier botón para cambiarla.'); espera = setTimeout(function () { espera = 0; conectar(); }, 2500); }
+compu.focus();
+</script>
+</html>

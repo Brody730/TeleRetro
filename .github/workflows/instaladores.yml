@@ -1,0 +1,110 @@
+# Revisa todo y arma los instaladores. Con una etiqueta (por ejemplo v1.1.0) también los pone en Releases.
+# El APK no sale de aquí: se firma siempre en la misma compu, porque Android solo actualiza una app si la firma no cambia.
+name: Instaladores
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  teles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm test
+      - name: Roku
+        run: |
+          npx -y brighterscript@0.73.10 --rootDir teles/roku --files '["manifest","source/**/*","components/**/*","images/**/*"]' --createPackage false --copyToStaging false
+          mkdir -p instaladores
+          cd teles/roku && zip -qr ../../instaladores/TeleRetro-roku.zip .
+      - name: LG y Samsung
+        run: |
+          npx -y -p @webos-tools/cli@3.2.6 ares-package teles/lg-samsung -o instaladores
+          mv instaladores/*.ipk instaladores/TeleRetro-lg.ipk
+          cd teles/lg-samsung && zip -qr ../../instaladores/TeleRetro-samsung-sin-firmar.zip .
+      - uses: actions/upload-artifact@v7
+        with: { name: teles, path: instaladores/, if-no-files-found: error }
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - run: ./gradlew --no-daemon assembleRelease
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30 # como Fire OS 8
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash prueba/android.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: prueba-android, path: capturas/ }
+
+  escritorio:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, app: linux-unpacked/teleretro --no-sandbox }
+          - { os: windows-latest, app: win-unpacked/TeleRetro.exe }
+          - { os: macos-latest, app: mac-arm64/TeleRetro.app/Contents/MacOS/TeleRetro }
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run instalador
+      - name: Probar la app sin empacar
+        run: |
+          mkdir -p capturas
+          ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} npx electron ${{ runner.os == 'Linux' && '--no-sandbox' || '' }} prueba/escritorio.js capturas/${{ runner.os }}.png
+      - name: Probar la app ya empacada
+        run: |
+          ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} instaladores/${{ matrix.app }} &
+          for i in $(seq 40); do curl -sf http://localhost:8123/ -o pagina.html && break; sleep 1; done
+          grep -q '<title>TeleRetro' pagina.html
+          test -z "$(curl -sf http://localhost:8123/acceso-google.js)"
+      - name: Firma de Mac
+        if: runner.os == 'macOS'
+        run: codesign --verify --deep --strict --verbose=2 instaladores/mac-arm64/TeleRetro.app
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'prueba-${{ runner.os }}', path: capturas/ }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: escritorio-${{ runner.os }}
+          if-no-files-found: error
+          path: |
+            instaladores/*.exe
+            instaladores/*.dmg
+            instaladores/*.AppImage
+            instaladores/*.deb
+
+  publicar:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [teles, android, escritorio]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: todo, merge-multiple: true }
+      - run: |
+          rm -f todo/*.png todo/*.txt
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --title "TeleRetro ${GITHUB_REF_NAME#v}" --notes "Qué archivo usar en cada aparato: mira la tabla del README."
+          gh release upload "$GITHUB_REF_NAME" todo/* --clobber

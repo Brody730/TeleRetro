@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="Tele" extends="Scene">
+    <script type="text/brightscript" uri="pkg:/components/Tele.brs" />
+    <children>
+        <Rectangle width="1280" height="720" color="0x10151BFF" />
+        <Video id="video" width="1280" height="720" enableUI="false" />
+        <Group id="corte" visible="false">
+            <Rectangle width="1280" height="720" color="0x000000FF" />
+            <Label id="hora" width="1280" translation="[0, 240]" horizAlign="center" font="font:ExtraLargeBoldSystemFont" color="0xF6F7F8FF" />
+            <Label id="volvemos" width="1280" translation="[0, 350]" horizAlign="center" font="font:MediumSystemFont" color="0xF6F7F8BD" />
+        </Group>
+        <Group id="ficha" visible="false" translation="[64, 560]">
+            <Rectangle width="1152" height="112" color="0x10151BD9" />
+            <Label id="nombre" translation="[28, 18]" width="1096" font="font:LargeBoldSystemFont" color="0xF6F7F8FF" />
+            <Label id="titulo" translation="[28, 66]" width="1096" font="font:SmallSystemFont" color="0xF6F7F8BD" />
+        </Group>
+        <Label id="aviso" width="960" translation="[160, 300]" horizAlign="center" wrap="true" font="font:MediumSystemFont" color="0xF6F7F8FF" />
+        <Timer id="segundo" repeat="true" duration="1" />
+        <Timer id="guarda" duration="4" />
+    </children>
+</component>

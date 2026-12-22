@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="es-MX">
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10151b">
+<title>TeleRetro</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<style>
+  /* --u es 1% del ancho de la tele; --v es lo mismo, agrandado en ventanas altas y celulares (tele.js). */
+  :root { --u: 1vw; --v: 1vw; --tinta: #f6f7f8; --tenue: rgba(246, 247, 248, .74); --fondo: #10151b; --amor: #ff5a67; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: transparent; }
+  body { color: var(--tinta); font: 500 calc(var(--v) * 1.6)/1.3 "Amazon Ember", "Segoe UI Variable Display", "SF Pro Display", "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  button, input { font: inherit; color: inherit; border: 0; background: none; }
+  button { cursor: pointer; }
+  button:focus, input:focus { outline: 0; }
+  [hidden] { display: none !important; }
+  svg { display: block; width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  b { font-weight: 650; }
+
+  #tele { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; }
+  #tele > * { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+  /* YouTube elige la calidad por el tamaño del reproductor: se le da tamaño Full HD y tele.js lo encoge. No recibe clics. */
+  #tele > #yt { background: #000; pointer-events: none; transform-origin: 0 0; }
+  #yt.fuera { visibility: hidden; }
+  #yt iframe { display: block; width: 100%; height: 100%; border: 0; }
+  #foto { object-fit: contain; background: #000; }
+
+  /* La imagen del canal, desenfocada: detrás del video cuando sobra ventana y como telón cuando no hay video. */
+  #halo { display: none; }
+  #halo, #telon { overflow: hidden; background: var(--fondo); }
+  .ambiente { position: absolute; left: -15%; top: -15%; width: 130%; height: 130%; object-fit: cover; filter: blur(calc(var(--u) * 5)) saturate(1.5) brightness(.6); }
+  .ambiente:not([src]) { display: none; }
+  .sale #telon, .sale #cambio { opacity: 0; transition: opacity .45s; }
+
+  /* ---- Vidrio ---- */
+  .vidrio { background: rgba(255, 255, 255, .12); -webkit-backdrop-filter: blur(14px) saturate(1.7); backdrop-filter: blur(14px) saturate(1.7);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 1.5px 1px -.5px rgba(255, 255, 255, .7), inset 0 -1.5px 2px -1px rgba(255, 255, 255, .35), 0 calc(var(--v) * .8) calc(var(--v) * 2.4) rgba(0, 0, 0, .3); }
+  /* En las teles: el video va en otra capa que el vidrio no alcanza a ver, y desenfocar las traba. Se oscurece para que se lea. */
+  .ligero .vidrio { background: rgba(52, 60, 70, .82); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+  .pastilla { display: inline-flex; align-items: center; justify-content: center; height: calc(var(--v) * 4); margin-right: calc(var(--v) * 1); padding: 0 calc(var(--v) * 1.7); border-radius: calc(var(--v) * 2); font-weight: 600; white-space: nowrap; transition: transform .16s, background .16s; }
+  .pastilla svg { margin-right: calc(var(--v) * .7); }
+  .pastilla.foco, .pastilla:focus-visible { color: var(--fondo); background: rgba(255, 255, 255, .94); transform: scale(1.05); }
+  .lleno { fill: var(--amor); stroke: var(--amor); }
+
+  /* ---- Cambio de canal, cortes, avisos ---- */
+  #cambio { display: flex; align-items: flex-end; padding: calc(var(--u) * 5); animation: llegar .5s cubic-bezier(.2, .8, .3, 1); }
+  #cambio .logo { width: calc(var(--v) * 10); height: calc(var(--v) * 10); margin-right: calc(var(--v) * 2.4); font-size: calc(var(--v) * 4.4); }
+  #cambio > div + div { min-width: 0; flex: 1; }
+  #cambioNumero { display: block; font-size: calc(var(--v) * 2.2); color: var(--tenue); }
+  #cambioNombre { display: block; font-size: calc(var(--v) * 5); line-height: 1.08; letter-spacing: -.025em; }
+  @keyframes llegar { from { opacity: 0; transform: translateY(calc(var(--u) * 1.2)); } }
+  .logo { flex: none; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 50%; background: rgba(255, 255, 255, .16); font-weight: 650; }
+  .logo img { width: 100%; height: 100%; object-fit: cover; }
+
+  #corte, #inicio { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  #corteGrande { font-size: calc(var(--v) * 15); font-weight: 300; line-height: 1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+  #corteTexto { margin-top: calc(var(--v) * 1.4); font-size: calc(var(--v) * 2.3); color: var(--tenue); }
+  #corteLinea { width: calc(var(--v) * 26); height: 3px; margin-top: calc(var(--v) * 3.2); border-radius: 2px; background: linear-gradient(90deg, #fff var(--queda), rgba(255, 255, 255, .25) 0); }
+  /* Pantalla negra: la cuenta rebota como el logotipo de los reproductores de DVD. */
+  #corte.negro { background: #000; }
+  .negro #corteTexto, .negro #corteLinea { display: none; }
+  .negro #corteGrande { position: absolute; font-size: calc(var(--v) * 5); font-weight: 600; animation: ladoX 11s linear infinite alternate, ladoY 7s linear infinite alternate, tinte 44s steps(1) infinite; }
+  @keyframes ladoX { from { left: 2%; } to { left: 86%; } }
+  @keyframes ladoY { from { top: 2%; } to { top: 88%; } }
+  @keyframes tinte { 0% { color: #dfe5ea; } 25% { color: #8fd3f0; } 50% { color: #f3cf8c; } 75% { color: #f3a7b0; } }
+
+  #aviso div { position: absolute; left: calc(var(--u) * 5); right: calc(var(--u) * 5); bottom: calc(var(--u) * 8); }
+  #avisoTitulo { display: block; font-size: calc(var(--v) * 5); line-height: 1.1; letter-spacing: -.025em; }
+  #avisoTexto { margin-top: calc(var(--v) * .8); font-size: calc(var(--v) * 2.2); color: var(--tenue); }
+  #inicio b { font-size: calc(var(--v) * 8.5); line-height: 1.1; letter-spacing: -.045em; }
+  #inicio.prende b { animation: llegar 1.1s cubic-bezier(.2, .8, .3, 1); }
+  #encender { height: 60px; margin: calc(var(--v) * 2.4) 0 0; padding: 0 38px; border-radius: 30px; font-size: 20px; }
+
+  /* ---- Menú ---- */
+  #menu { background: linear-gradient(rgba(12, 16, 21, .66), rgba(12, 16, 21, .52) 20%, rgba(12, 16, 21, .76) 44%, rgba(12, 16, 21, .95) 82%); animation: asomar .2s; }
+  @keyframes asomar { from { opacity: 0; } }
+  .web:not(.ligero) #menu::before { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; backdrop-filter: blur(26px) saturate(1.5); -webkit-mask-image: linear-gradient(transparent 24%, #000 50%); mask-image: linear-gradient(transparent 24%, #000 50%); pointer-events: none; }
+  .enmenu #corte, .enmenu #aviso, .enmenu #foto, .enmenu #cambio { visibility: hidden; }
+  #barra { position: absolute; left: 0; right: 0; top: calc(var(--u) * 2.8); display: flex; justify-content: center; }
+  #pestanas { position: relative; display: flex; max-width: calc(var(--u) * 90); height: calc(var(--v) * 5); padding: calc(var(--v) * .5); border-radius: calc(var(--v) * 2.5); overflow-x: auto; scrollbar-width: none; }
+  #pestanas button { position: relative; flex: none; padding: 0 calc(var(--v) * 1.9); border-radius: calc(var(--v) * 2); font-size: calc(var(--v) * 1.65); font-weight: 600; transition: color .2s; }
+  #pestanas .foco { color: var(--fondo); }
+  #luz { position: absolute; left: 0; top: calc(var(--v) * .5); height: calc(var(--v) * 4); border-radius: calc(var(--v) * 2); background: rgba(255, 255, 255, .2); box-shadow: inset 0 1px 1px rgba(255, 255, 255, .45); transition: transform .32s cubic-bezier(.3, 1.3, .5, 1), width .32s cubic-bezier(.3, 1.3, .5, 1), background .2s; }
+  #luz.fuerte { background: rgba(255, 255, 255, .94); }
+  #hora { position: absolute; right: calc(var(--u) * 5); top: calc(var(--u) * 2.8); line-height: calc(var(--v) * 5); font-size: calc(var(--v) * 1.7); font-weight: 600; }
+  #cerrar { display: none; }
+
+  #ficha { position: absolute; left: calc(var(--u) * 5); right: calc(var(--u) * 5); top: calc(var(--u) * 10.4); }
+  #fichaNombre { display: block; font-size: calc(var(--v) * 3.4); line-height: 1.15; letter-spacing: -.02em; }
+  #fichaTitulo { min-height: 1.3em; font-size: calc(var(--v) * 1.75); color: var(--tenue); }
+  #fichaNombre, #fichaTitulo, .titulo, .detalle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #acciones { display: flex; margin-top: calc(var(--v) * 1.1); }
+
+  #contenido { position: absolute; left: 0; right: 0; top: calc(var(--u) * 23.4); bottom: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; padding-bottom: calc(var(--v) * 5);
+    -webkit-mask-image: linear-gradient(transparent, #000 calc(var(--v) * 1.4)); mask-image: linear-gradient(transparent, #000 calc(var(--v) * 1.4)); }
+  ::-webkit-scrollbar { display: none; }
+  .estante { position: relative; padding-top: calc(var(--v) * 1.3); }
+  .estante h2 { padding: 0 calc(var(--u) * 5); font-size: calc(var(--v) * 1.95); font-weight: 650; letter-spacing: -.01em; }
+  .estante h2 span { margin-left: calc(var(--v) * .7); font-size: .8em; font-weight: 500; color: var(--tenue); }
+  #contenido .fila { position: relative; display: flex; align-items: flex-start; overflow-x: auto; scrollbar-width: none; padding: calc(var(--v) * 1.1) calc(var(--u) * 5) calc(var(--v) * .5); }
+  .tarjeta { flex: none; width: calc(var(--v) * 16.8); margin-right: calc(var(--v) * 1.5); text-align: left; }
+  .cuadro { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: calc(var(--v) * 9.45); overflow: hidden; border-radius: calc(var(--v) * 1.1); background: #27303a; transition: transform .18s, box-shadow .18s; font-size: calc(var(--v) * 4); font-weight: 650; }
+  .cuadro > img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+  .cuadro > .suave { filter: blur(calc(var(--v) * 1.5)) saturate(1.4) brightness(.72); transform: scale(1.5); }
+  .cuadro > .logo { position: relative; width: calc(var(--v) * 5.4); height: calc(var(--v) * 5.4); }
+  .cuadro > .logo.chico { position: absolute; left: calc(var(--v) * .7); bottom: calc(var(--v) * .7); width: calc(var(--v) * 2.7); height: calc(var(--v) * 2.7); box-shadow: 0 0 0 2px rgba(16, 21, 27, .55); }
+  .sellos { position: absolute; right: calc(var(--v) * .7); top: calc(var(--v) * .7); display: flex; font-size: calc(var(--v) * 1.5); filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .8)); }
+  .sellos svg { margin-left: calc(var(--v) * .4); }
+  .avance { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--v) * .5); background: linear-gradient(90deg, #fff var(--queda), rgba(255, 255, 255, .25) 0); }
+  .titulo { display: block; margin-top: calc(var(--v) * .9); font-weight: 600; transition: transform .18s; }
+  .doble .titulo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+  .detalle { display: block; font-size: calc(var(--v) * 1.45); color: var(--tenue); transition: transform .18s; }
+  .tarjeta.foco .cuadro { transform: scale(1.06); box-shadow: 0 0 0 calc(var(--v) * .3) #fff, 0 calc(var(--v) * 1) calc(var(--v) * 2.6) rgba(0, 0, 0, .55); }
+  .tarjeta.foco .titulo, .tarjeta.foco .detalle { transform: translateY(calc(var(--v) * .35)); }
+  .corre { position: absolute; z-index: 1; top: calc(var(--v) * 7.3); display: none; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 50%; cursor: pointer; }
+  .principio .izq { display: none !important; }
+  .corre.izq { left: calc(var(--u) * 1.4); } .corre.der { right: calc(var(--u) * 1.4); }
+  @media (hover: hover) { .estante:hover .corre { display: flex; } .tarjeta:hover .cuadro { transform: scale(1.03); } .tarjeta.foco:hover .cuadro { transform: scale(1.06); } }
+  .vacio { padding: calc(var(--v) * 2.4) calc(var(--u) * 5) calc(var(--v) * .8); font-size: calc(var(--v) * 1.9); color: var(--tenue); max-width: calc(var(--v) * 62); }
+
+  /* Buscar */
+  #campo { flex: 1; max-width: calc(var(--v) * 46); height: calc(var(--v) * 4); padding: 0 calc(var(--v) * 1.9); border-radius: calc(var(--v) * 2); margin-right: calc(var(--v) * 1); font-size: calc(var(--v) * 1.9); line-height: calc(var(--v) * 4); white-space: nowrap; overflow: hidden; user-select: text; }
+  #campo::placeholder { color: var(--tenue); }
+  #campo.foco { background: rgba(255, 255, 255, .24); }
+  .letra { flex: none; width: calc(var(--v) * 4.4); height: calc(var(--v) * 4); margin-right: calc(var(--v) * .5); border-radius: calc(var(--v) * 1); font-size: calc(var(--v) * 1.9); font-weight: 600; background: rgba(255, 255, 255, .1); }
+  .letra.foco { color: var(--fondo); background: rgba(255, 255, 255, .94); transform: scale(1.12); }
+  #contenido .letras { padding-top: calc(var(--v) * .5); padding-bottom: 0; }
+
+  /* Ajustes */
+  .ajuste { display: flex; align-items: center; justify-content: space-between; width: calc(var(--v) * 60); max-width: 100%; min-height: calc(var(--v) * 5.4); padding: calc(var(--v) * .8) calc(var(--v) * 2); border-radius: calc(var(--v) * 1.4); text-align: left; font-size: calc(var(--v) * 1.8); font-weight: 600; background: rgba(255, 255, 255, .09); }
+  .ajuste span { margin-left: calc(var(--v) * 2); font-size: calc(var(--v) * 1.5); font-weight: 500; opacity: .74; text-align: right; }
+  .ajuste.foco { color: var(--fondo); background: rgba(255, 255, 255, .94); }
+  #contenido .suelta:first-child { padding-top: calc(var(--v) * 1.5); }
+  #contenido .suelta:not(:first-child) { padding-top: calc(var(--v) * .5); padding-bottom: calc(var(--v) * .4); }
+
+  /* ---- Ventanas ---- */
+  .ventana { display: flex; align-items: center; justify-content: center; background: rgba(8, 11, 15, .5); animation: asomar .15s; }
+  .ventana > div { width: calc(var(--v) * 48); max-width: calc(var(--u) * 92); padding: calc(var(--v) * 3); border-radius: calc(var(--v) * 2.6); text-align: center; background: rgba(38, 46, 55, .66); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); }
+  .ligero .ventana > div { background: rgba(38, 46, 55, .97); }
+  .ventana b { display: block; font-size: calc(var(--v) * 2.9); line-height: 1.2; letter-spacing: -.02em; }
+  .ventana p { margin-top: calc(var(--v) * .8); font-size: calc(var(--v) * 1.8); color: var(--tenue); }
+  #opcionesLista .pastilla { display: flex; width: 100%; height: calc(var(--v) * 4.8); margin: calc(var(--v) * 1.1) 0 0; border-radius: calc(var(--v) * 2.4); background: rgba(255, 255, 255, .12); font-size: calc(var(--v) * 1.8); }
+  #opcionesLista .pastilla.foco { background: rgba(255, 255, 255, .94); transform: scale(1.02); }
+  /* Google pide que quepan 15 letras W en un renglón. */
+  #panel > div { width: calc(var(--v) * 74); }
+  #panel #panelCodigo { margin-top: calc(var(--v) * 1.8); font-size: calc(min(var(--v) * 3.9, var(--u) * 4.9)); font-weight: 650; letter-spacing: .04em; white-space: nowrap; color: #fff; }
+  #panelQr { width: calc(var(--v) * 21); margin-top: calc(var(--v) * 1.8); border-radius: calc(var(--v) * 1.2); image-rendering: pixelated; }
+  #tele > #volumen { top: calc(var(--u) * 5); left: 50%; width: calc(var(--v) * 22); height: auto; margin-left: calc(var(--v) * -11); padding: calc(var(--v) * .9); border-radius: calc(var(--v) * 2.4); text-align: center; font-weight: 600; background: rgba(16, 21, 27, .6); }
+  #flechas, #teclado { display: flex; justify-content: center; margin-top: calc(var(--v) * 2.2); }
+  #flechas i { width: calc(var(--v) * 5.6); height: calc(var(--v) * 5.6); margin: 0 calc(var(--v) * .6); border-radius: 50%; font: 600 calc(var(--v) * 2.4)/calc(var(--v) * 5.6) sans-serif; background: rgba(255, 255, 255, .13); }
+  #flechas i.puesta { color: var(--fondo); background: rgba(255, 255, 255, .94); }
+  #teclado .pastilla { margin: 0 calc(var(--v) * .35); padding: 0 calc(var(--v) * 1.4); background: rgba(255, 255, 255, .13); }
+  #teclado .pastilla:hover { background: rgba(255, 255, 255, .28); }
+
+  /* ---- Versión web ---- */
+  #mando { display: none; }
+  .web, .web #tele { background: #000; }
+  .web #halo { display: block; }
+  .web #tele > video { object-fit: contain; transition: height .3s; }
+  .web #yt { transition: transform .3s; }
+  .toque #tele > #mando { display: flex; align-items: center; top: auto; bottom: 22px; left: 50%; width: auto; max-width: calc(100% - 20px); height: 58px; padding: 0 7px; border-radius: 29px; transform: translate(-50%, 0); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .toque #mando { background: rgba(16, 21, 27, .46); }
+  .toque.ligero #mando { background: rgba(38, 46, 55, .92); }
+  .toque #cambio { padding-bottom: calc(var(--u) * 3 + 90px); }
+  .toque #tele.mueve > #mando, .toque #tele.parado > #mando, .toque #tele > #mando:focus-within { opacity: 1; pointer-events: auto; }
+  .toque .enmenu > #mando, .toque .portada > #mando { display: none !important; }
+  .toque #tele:not(.mueve):not(.parado):not(.enmenu):not(.portada) { cursor: none; }
+  #mando button { display: flex; align-items: center; justify-content: center; min-width: 46px; height: 44px; padding: 0 12px; border-radius: 22px; font-size: 16px; font-weight: 600; }
+  #mando button:hover, #mando button:focus-visible { background: rgba(255, 255, 255, .2); }
+  .toque #cerrar { position: absolute; right: calc(var(--u) * 5); top: calc(var(--u) * 2.8); display: flex; align-items: center; justify-content: center; width: calc(var(--v) * 5); height: calc(var(--v) * 5); border-radius: 50%; }
+  .toque #hora { right: auto; left: calc(var(--u) * 5); }
+
+  /* Ventana más alta que ancha: el video sube y el menú va debajo. */
+  .parado #menu { background: linear-gradient(transparent calc(var(--u) * 40), rgba(12, 16, 21, .6) calc(var(--u) * 56.25), rgba(12, 16, 21, .82)); }
+  .web .parado #menu::before, .parado #hora { display: none; }
+  .parado.enmenu > video, .parado.enmenu > #telon { height: calc(var(--u) * 56.25) !important; }
+  .parado #barra { top: calc(var(--u) * 56.25 - var(--v) * 2.5); }
+  .parado #ficha { top: calc(var(--u) * 56.25 + var(--v) * 4); }
+  .parado #contenido { top: calc(var(--u) * 56.25 + var(--v) * 16.6); }
+  .parado #cambioNombre { font-size: calc(var(--v) * 3.6); }
+  .toque .parado #cerrar { top: calc(var(--u) * 2.5); right: calc(var(--u) * 2.5); }
+
+  @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-corazon" viewBox="0 0 24 24"><path d="M12 20.3 4.6 13a4.9 4.9 0 0 1 0-7 4.9 4.9 0 0 1 7 0l.4.5.4-.5a4.9 4.9 0 0 1 7 0 4.9 4.9 0 0 1 0 7z"/></symbol>
+  <symbol id="i-nino" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M8.4 14.2a4.4 4.4 0 0 0 7.2 0M9 9.6v.1M15 9.6v.1"/></symbol>
+  <symbol id="i-bajar" viewBox="0 0 24 24"><path d="M12 4v11M7.4 10.8 12 15.4l4.6-4.6M5 20h14"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></symbol>
+  <symbol id="i-seguir" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12z"/></symbol>
+  <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-izq" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+  <symbol id="i-der" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+  <symbol id="i-arriba" viewBox="0 0 24 24"><path d="m6 14.5 6-6 6 6"/></symbol>
+  <symbol id="i-abajo" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+  <symbol id="i-grande" viewBox="0 0 24 24"><path d="M4.5 9V4.5H9M15 4.5h4.5V9M19.5 15v4.5H15M9 19.5H4.5V15"/></symbol>
+</svg>
+
+<main id="tele" class="portada">
+  <div id="halo"><img class="ambiente" alt=""></div>
+  <div id="yt" class="fuera"><div id="player"></div></div>
+  <div id="telon"><img class="ambiente" alt=""></div>
+  <img id="foto" alt="" hidden>
+  <section id="cambio" hidden><div class="logo" id="cambioLogo"></div><div><span id="cambioNumero"></span><b id="cambioNombre"></b></div></section>
+  <section id="corte" hidden><b id="corteGrande"></b><p id="corteTexto"></p><i id="corteLinea"></i></section>
+  <section id="aviso" hidden><div><b id="avisoTitulo"></b><p id="avisoTexto"></p></div></section>
+  <section id="inicio"><b>TeleRetro</b><button id="encender" class="pastilla vidrio" hidden>Encender</button></section>
+  <nav id="menu" aria-label="Menú" hidden>
+    <span id="hora"></span>
+    <div id="ficha"><b id="fichaNombre"></b><p id="fichaTitulo"></p><div id="acciones" class="fila"></div></div>
+    <div id="contenido"></div>
+    <div id="barra"><div id="pestanas" class="fila vidrio"><i id="luz"></i></div></div>
+    <span id="cerrar" class="vidrio" role="button" aria-label="Cerrar el menú"><svg><use href="#i-cerrar"/></svg></span>
+  </nav>
+  <div id="mando" class="vidrio"></div>
+  <div id="volumen" class="vidrio" role="status" hidden></div>
+  <section id="opciones" class="ventana" hidden><div class="vidrio"><b id="opcionesTitulo"></b><span id="opcionesLista"></span></div></section>
+  <section id="clave" class="ventana" hidden><div class="vidrio"><b id="claveTitulo"></b><p id="claveTexto"></p><span id="flechas"><i></i><i></i><i></i><i></i></span></div></section>
+  <section id="panel" class="ventana" hidden><div class="vidrio"><b id="panelTitulo"></b><p id="panelTexto"></p><canvas id="panelQr" hidden></canvas><p id="panelCodigo"></p></div></section>
+</main>
+
+<script src="catalogo.js"></script>
+<script src="canales.js"></script>
+<script src="sonido.js"></script>
+<script src="acceso-google.js"></script>
+<script src="google.js"></script>
+<script src="tele.js"></script>
+<script src="menu.js"></script>
+<script src="qr.js"></script>
+<script src="celular.js"></script>
+<script src="vidrio.js"></script>
+<script src="web.js"></script>
+</html>

@@ -1,0 +1,22 @@
+plugins { id 'com.android.application' version '8.7.3' }
+
+android {
+    namespace 'mx.teleretro'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'mx.teleretro'
+        minSdk 22        // Fire OS 5
+        targetSdk 29     // con 29 basta el permiso normal de archivos para leer la USB
+        versionCode 2
+        versionName '1.1.0'
+    }
+    buildTypes {
+        // shortcut: firmada con la llave de pruebas de esta compu, crear una llave propia antes de repartirla (cambiarla obliga a reinstalar)
+        release { signingConfig signingConfigs.debug }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    lint { checkReleaseBuilds false } // no va a Google Play
+}

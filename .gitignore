@@ -1,0 +1,10 @@
+build/
+.gradle/
+local.properties
+node_modules/
+instaladores/
+descargas/
+ajustes.json
+TeleRetro.apk
+# Tu acceso de Google: nunca se sube.
+acceso-google.js

@@ -1,0 +1,30 @@
+{
+  "name": "teleretro",
+  "productName": "TeleRetro",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Tu propia tele: tus canales de YouTube y tus videos, con tus propios cortes",
+  "homepage": "https://github.com/Brody730/TeleRetro",
+  "author": "Brody730",
+  "main": "escritorio.js",
+  "scripts": {
+    "start": "node servidor.js",
+    "escritorio": "electron .",
+    "instalador": "electron-builder --publish never",
+    "test": "node prueba/prueba.js && node prueba/red.js"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "mx.teleretro",
+    "artifactName": "TeleRetro-${os}-${arch}.${ext}",
+    "directories": { "output": "instaladores" },
+    "files": ["escritorio.js", "servidor.js", "control.js", "src/main/assets/**", "!src/main/assets/acceso-google.js"],
+    "icon": "src/main/assets/icono-512.png",
+    "win": { "target": "nsis" },
+    "mac": { "target": [{ "target": "dmg", "arch": ["arm64", "x64"] }], "identity": "-", "hardenedRuntime": false, "category": "public.app-category.entertainment" },
+    "linux": { "target": ["AppImage", "deb"], "category": "AudioVideo", "maintainer": "TeleRetro <teleretro@example.com>" }
+  }
+}

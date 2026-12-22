@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pide a la compu la lista de videos. Un canal por carpeta. -->
+<component name="Pedir" extends="Task">
+    <interface>
+        <field id="compu" type="string" />
+        <field id="canales" type="array" />
+        <field id="error" type="string" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Pedir.brs" />
+</component>
