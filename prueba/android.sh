@@ -22,6 +22,7 @@ tele '' | grep -q 'Control de TeleRetro'
 tele "/estado?c=$codigo" | tee capturas/estado-1.txt
 grep -q '"nombre":"Peliculas"' capturas/estado-1.txt
 # El emulador dibuja sin tarjeta gráfica: una pantalla nueva puede tardar 10 segundos.
+tele "/orden?c=$codigo" -d '{"t":"atras"}'; sleep 5 # cierra el recorrido de la primera vez, que se queda con las teclas
 tele "/orden?c=$codigo" -d '{"t":"lista"}'; sleep 14; foto 2-menu
 tele "/orden?c=$codigo" -d '{"t":"lista"}'; sleep 3
 tele "/orden?c=$codigo" -d '{"t":"arriba"}'; sleep 25; foto 3-youtube

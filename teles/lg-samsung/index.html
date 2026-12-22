@@ -17,14 +17,14 @@
 <main>
   <h1>TeleRetro</h1>
   <p id="aviso" role="status">Escribe la dirección de tu compu. Sale en TeleRetro: Ajustes, Usar mi celular como control.</p>
-  <form id="forma"><input id="compu" type="text" placeholder="192.168.1.38" autocomplete="off" aria-label="Dirección de tu compu"><button>Conectar</button></form>
+  <form id="forma"><input id="compu" type="text" placeholder="192.168.1.50" autocomplete="off" aria-label="Dirección de tu compu"><button>Conectar</button></form>
 </main>
 <script>
 var compu = document.getElementById('compu'), aviso = document.getElementById('aviso'), espera = 0;
 function decir(t) { aviso.textContent = t; }
 function conectar() {
   var ip = compu.value.replace(/^\s*(http:\/\/)?|[:\/].*$|\s+$/g, '');
-  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return decir('Escribe solo los números, por ejemplo 192.168.1.38');
+  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return decir('Escribe solo los números, por ejemplo 192.168.1.50');
   decir('Buscando tu compu…');
   var prueba = new Image(), alto = setTimeout(function () { prueba.onerror(); }, 6000);
   prueba.onload = function () { clearTimeout(alto); localStorage.setItem('compu', ip); location.href = 'http://' + ip + ':8123/'; };

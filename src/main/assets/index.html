@@ -34,13 +34,17 @@
   #halo, #telon { overflow: hidden; background: var(--fondo); }
   .ambiente { position: absolute; left: -15%; top: -15%; width: 130%; height: 130%; object-fit: cover; filter: blur(calc(var(--u) * 5)) saturate(1.5) brightness(.6); }
   .ambiente:not([src]) { display: none; }
+  /* En las teles, desenfocar cada cuadro las traba: basta la imagen chiquita estirada (chiquita(), en tele.js) y oscurecida. */
+  .ligero .ambiente { filter: none; }
+  .ligero #telon::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(12, 16, 21, .5); }
   .sale #telon, .sale #cambio { opacity: 0; transition: opacity .45s; }
 
   /* ---- Vidrio ---- */
   .vidrio { background: rgba(255, 255, 255, .12); -webkit-backdrop-filter: blur(14px) saturate(1.7); backdrop-filter: blur(14px) saturate(1.7);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 1.5px 1px -.5px rgba(255, 255, 255, .7), inset 0 -1.5px 2px -1px rgba(255, 255, 255, .35), 0 calc(var(--v) * .8) calc(var(--v) * 2.4) rgba(0, 0, 0, .3); }
   /* En las teles: el video va en otra capa que el vidrio no alcanza a ver, y desenfocar las traba. Se oscurece para que se lea. */
-  .ligero .vidrio { background: rgba(52, 60, 70, .82); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .ligero .vidrio { background: rgba(52, 60, 70, .82); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); }
+  .ligero #menu, .ligero #menu *, .ligero .ventana { transition: none; animation: none; }
 
   .pastilla { display: inline-flex; align-items: center; justify-content: center; height: calc(var(--v) * 4); margin-right: calc(var(--v) * 1); padding: 0 calc(var(--v) * 1.7); border-radius: calc(var(--v) * 2); font-weight: 600; white-space: nowrap; transition: transform .16s, background .16s; }
   .pastilla svg { margin-right: calc(var(--v) * .7); }
@@ -98,6 +102,7 @@
 
   #contenido { position: absolute; left: 0; right: 0; top: calc(var(--u) * 23.4); bottom: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; padding-bottom: calc(var(--v) * 5);
     -webkit-mask-image: linear-gradient(transparent, #000 calc(var(--v) * 1.4)); mask-image: linear-gradient(transparent, #000 calc(var(--v) * 1.4)); }
+  .ligero #contenido { -webkit-mask-image: none; mask-image: none; }
   ::-webkit-scrollbar { display: none; }
   .estante { position: relative; padding-top: calc(var(--v) * 1.3); }
   .estante h2 { padding: 0 calc(var(--u) * 5); font-size: calc(var(--v) * 1.95); font-weight: 650; letter-spacing: -.01em; }
@@ -107,15 +112,20 @@
   .cuadro { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: calc(var(--v) * 9.45); overflow: hidden; border-radius: calc(var(--v) * 1.1); background: #27303a; transition: transform .18s, box-shadow .18s; font-size: calc(var(--v) * 4); font-weight: 650; }
   .cuadro > img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
   .cuadro > .suave { filter: blur(calc(var(--v) * 1.5)) saturate(1.4) brightness(.72); transform: scale(1.5); }
+  .ligero .cuadro > .suave { filter: none; opacity: .5; }
   .cuadro > .logo { position: relative; width: calc(var(--v) * 5.4); height: calc(var(--v) * 5.4); }
   .cuadro > .logo.chico { position: absolute; left: calc(var(--v) * .7); bottom: calc(var(--v) * .7); width: calc(var(--v) * 2.7); height: calc(var(--v) * 2.7); box-shadow: 0 0 0 2px rgba(16, 21, 27, .55); }
-  .sellos { position: absolute; right: calc(var(--v) * .7); top: calc(var(--v) * .7); display: flex; font-size: calc(var(--v) * 1.5); filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .8)); }
+  .sellos { position: absolute; right: calc(var(--v) * .7); top: calc(var(--v) * .7); display: flex; align-items: center; font-size: calc(var(--v) * 1.5); filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .8)); }
   .sellos svg { margin-left: calc(var(--v) * .4); }
+  .sellos i { margin-left: calc(var(--v) * .4); padding: 0 calc(var(--v) * .55); border-radius: calc(var(--v) * .6); font-style: normal; font-weight: 700; font-size: calc(var(--v) * 1.15); line-height: calc(var(--v) * 1.9); color: var(--fondo); background: #f3cf8c; }
+  .sellos .vivo { color: #fff; background: #d7263d; }
+  .ligero .sellos { filter: none; }
   .avance { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--v) * .5); background: linear-gradient(90deg, #fff var(--queda), rgba(255, 255, 255, .25) 0); }
   .titulo { display: block; margin-top: calc(var(--v) * .9); font-weight: 600; transition: transform .18s; }
   .doble .titulo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
   .detalle { display: block; font-size: calc(var(--v) * 1.45); color: var(--tenue); transition: transform .18s; }
   .tarjeta.foco .cuadro { transform: scale(1.06); box-shadow: 0 0 0 calc(var(--v) * .3) #fff, 0 calc(var(--v) * 1) calc(var(--v) * 2.6) rgba(0, 0, 0, .55); }
+  .ligero .tarjeta.foco .cuadro { box-shadow: 0 0 0 calc(var(--v) * .3) #fff; }
   .tarjeta.foco .titulo, .tarjeta.foco .detalle { transform: translateY(calc(var(--v) * .35)); }
   .corre { position: absolute; z-index: 1; top: calc(var(--v) * 7.3); display: none; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 50%; cursor: pointer; }
   .principio .izq { display: none !important; }
@@ -151,6 +161,22 @@
   #panel #panelCodigo { margin-top: calc(var(--v) * 1.8); font-size: calc(min(var(--v) * 3.9, var(--u) * 4.9)); font-weight: 650; letter-spacing: .04em; white-space: nowrap; color: #fff; }
   #panelQr { width: calc(var(--v) * 21); margin-top: calc(var(--v) * 1.8); border-radius: calc(var(--v) * 1.2); image-rendering: pixelated; }
   #tele > #volumen { top: calc(var(--u) * 5); left: 50%; width: calc(var(--v) * 22); height: auto; margin-left: calc(var(--v) * -11); padding: calc(var(--v) * .9); border-radius: calc(var(--v) * 2.4); text-align: center; font-weight: 600; background: rgba(16, 21, 27, .6); }
+  /* El recorrido: el control dibujado, con el botón del que se habla encendido. */
+  #recorrido { background: rgba(8, 11, 15, .72); }
+  #recorrido > div { display: flex; align-items: center; width: calc(var(--v) * 78); text-align: left; }
+  #recorrido svg { flex: none; width: calc(var(--v) * 13); height: calc(var(--v) * 37); margin: 0 calc(var(--v) * 5) 0 calc(var(--v) * 2); stroke: none; }
+  #recorrido path, #recorrido circle, #recorrido rect { fill: #313b46; }
+  #recorrido .cuerpo { fill: #151b22; stroke: rgba(255, 255, 255, .22); stroke-width: 1.5; }
+  #recorrido .aqui { fill: #ffd166; }
+  #recorrido .signo { fill: none; stroke: rgba(255, 255, 255, .7); stroke-width: 2.4; }
+  #recorrido .aqui + .signo { stroke: #10151b; }
+  #recorrido p { margin-top: calc(var(--v) * 1.2); font-size: calc(var(--v) * 2.1); line-height: 1.4; }
+  #recorrido b { margin-top: calc(var(--v) * .4); font-size: calc(var(--v) * 4.4); color: #ffd166; }
+  #recorridoPaso { color: var(--tenue); }
+  #recorridoTexto { min-height: 5.6em; color: var(--tinta) !important; }
+  #recorrido #recorridoSaltar, #recorrido #recorridoCompu { font-size: calc(var(--v) * 1.6); min-height: 1.4em; }
+  .parado #recorrido > div { flex-direction: column; }
+  .parado #recorrido svg { height: calc(var(--v) * 26); margin: 0 0 calc(var(--v) * 2); }
   #flechas, #teclado { display: flex; justify-content: center; margin-top: calc(var(--v) * 2.2); }
   #flechas i { width: calc(var(--v) * 5.6); height: calc(var(--v) * 5.6); margin: 0 calc(var(--v) * .6); border-radius: 50%; font: 600 calc(var(--v) * 2.4)/calc(var(--v) * 5.6) sans-serif; background: rgba(255, 255, 255, .13); }
   #flechas i.puesta { color: var(--fondo); background: rgba(255, 255, 255, .94); }
@@ -191,6 +217,7 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-corazon" viewBox="0 0 24 24"><path d="M12 20.3 4.6 13a4.9 4.9 0 0 1 0-7 4.9 4.9 0 0 1 7 0l.4.5.4-.5a4.9 4.9 0 0 1 7 0 4.9 4.9 0 0 1 0 7z"/></symbol>
   <symbol id="i-nino" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M8.4 14.2a4.4 4.4 0 0 0 7.2 0M9 9.6v.1M15 9.6v.1"/></symbol>
+  <symbol id="i-ia" viewBox="0 0 24 24"><rect x="4.8" y="8" width="14.4" height="11.2" rx="3.4"/><path d="M12 8V4.6M9.4 12.6v.1M14.6 12.6v.1M9.6 16h4.8"/></symbol>
   <symbol id="i-bajar" viewBox="0 0 24 24"><path d="M12 4v11M7.4 10.8 12 15.4l4.6-4.6M5 20h14"/></symbol>
   <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></symbol>
   <symbol id="i-seguir" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12z"/></symbol>
@@ -223,6 +250,23 @@
   <section id="opciones" class="ventana" hidden><div class="vidrio"><b id="opcionesTitulo"></b><span id="opcionesLista"></span></div></section>
   <section id="clave" class="ventana" hidden><div class="vidrio"><b id="claveTitulo"></b><p id="claveTexto"></p><span id="flechas"><i></i><i></i><i></i><i></i></span></div></section>
   <section id="panel" class="ventana" hidden><div class="vidrio"><b id="panelTitulo"></b><p id="panelTexto"></p><canvas id="panelQr" hidden></canvas><p id="panelCodigo"></p></div></section>
+  <section id="recorrido" class="ventana" hidden><div class="vidrio">
+    <svg viewBox="0 0 120 380" aria-hidden="true">
+      <rect class="cuerpo" x="8" y="3" width="104" height="374" rx="36"/>
+      <circle cx="60" cy="42" r="12"/>
+      <path data-b="canal" d="M32.4 92.4a39 39 0 0 1 55.2 0L76.3 103.7a23 23 0 0 0-32.6 0z"/><path class="signo" d="m54 92 6-5.5 6 5.5"/>
+      <path data-b="canal" d="M87.6 147.6a39 39 0 0 1-55.2 0l11.3-11.3a23 23 0 0 0 32.6 0z"/><path class="signo" d="m54 148 6 5.5 6-5.5"/>
+      <path data-b="video" d="M32.4 147.6a39 39 0 0 1 0-55.2l11.3 11.3a23 23 0 0 0 0 32.6z"/><path class="signo" d="m32 114-5.5 6 5.5 6"/>
+      <path data-b="video" d="M87.6 92.4a39 39 0 0 1 0 55.2l-11.3-11.3a23 23 0 0 0 0-32.6z"/><path class="signo" d="m88 114 5.5 6-5.5 6"/>
+      <circle data-b="ok" cx="60" cy="120" r="19"/>
+      <circle data-b="atras" cx="28" cy="194" r="13"/><path class="signo" d="m27 188-5 4.5 5 4.5M22.5 192.5h8a4 4 0 0 1 0 8h-3"/>
+      <circle cx="60" cy="194" r="13"/><path class="signo" d="M54 199.5v-7l6-5 6 5v7z"/>
+      <circle data-b="menu" cx="92" cy="194" r="13"/><path class="signo" d="M86 189h12M86 194h12M86 199h12"/>
+      <circle cx="28" cy="230" r="13"/><circle cx="60" cy="230" r="13"/><circle cx="92" cy="230" r="13"/>
+      <rect x="18" y="258" width="38" height="16" rx="8"/><rect x="64" y="258" width="38" height="16" rx="8"/><rect x="18" y="284" width="38" height="16" rx="8"/><rect x="64" y="284" width="38" height="16" rx="8"/>
+    </svg>
+    <div><span id="recorridoPaso"></span><b id="recorridoTitulo"></b><p id="recorridoTexto"></p><p id="recorridoCompu"></p><p id="recorridoSaltar"></p></div>
+  </div></section>
 </main>
 
 <script src="catalogo.js"></script>
@@ -232,6 +276,7 @@
 <script src="google.js"></script>
 <script src="tele.js"></script>
 <script src="menu.js"></script>
+<script src="recorrido.js"></script>
 <script src="qr.js"></script>
 <script src="celular.js"></script>
 <script src="vidrio.js"></script>

@@ -208,7 +208,7 @@ if (window.Nativo) {
     const t = REGRESAR.includes(e.keyCode) ? 'atras' : TECLAS[e.key] || (visible('clave') && /^\d$/.test(e.key) && e.key);
     if (!t) return;
     e.preventDefault();
-    if (t === 'atras' && !enNinos() && !['menu', 'panel', 'opciones', 'clave'].some(visible)) return;
+    if (t === 'atras' && !enNinos() && !['menu', 'panel', 'opciones', 'clave', 'recorrido'].some(visible)) return;
     tecla(t, e.repeat);
   });
 

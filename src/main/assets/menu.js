@@ -2,11 +2,11 @@
 // El menú: pestañas arriba, lo que está sonando y filas que se recorren con el control.
 // Cada .fila es un renglón: izquierda y derecha se mueven dentro; arriba y abajo cambian de renglón.
 
-let pestana = 'inicio', foco = null, clave = null, portadasFallan = false;
+let pestana = 'inicio', foco = null, clave = null, portadasFallan = false, apps = [];
 const busqueda = { texto: '', videos: [], nota: '' };
 
 const pestanas = () => (enNinos() ? [['inicio', 'Tus canales']]
-  : [['inicio', 'Inicio'], ['canales', 'Mis canales'], ['ninos', 'Niños'], ['videos', 'Mis videos'], ['buscar', 'Buscar'], ['ajustes', 'Ajustes']]);
+  : [['inicio', 'Inicio'], ['tele', 'Tele y cine'], ['canales', 'Mis canales'], ['ninos', 'Niños'], ['videos', 'Mis videos'], ['buscar', 'Buscar'], ['ajustes', 'Ajustes']]);
 const favoritos = () => mem.leer('favoritos', []);
 const aptos = () => mem.leer('aptos', []);
 
@@ -86,7 +86,7 @@ function pintarFicha() {
       lista.push(['a:fav', es ? 'En favoritos' : 'Favorito', () => marcar('favoritos', ch), icono('corazon', es ? 'lleno' : '')]);
     }
     if (sePausa()) lista.push(['a:pausa', pausado ? 'Seguir' : 'Pausar', () => { pausar(); pintarFicha(); }, icono(pausado ? 'seguir' : 'pausa')]);
-    if (Nativo.descargar && video && video.video_id) lista.push(['a:baja', textoDescarga(video.video_id), () => descargar(video.video_id, video.title), icono('bajar')]);
+    if (Nativo.descargar && !ch.vivo && video && video.video_id) lista.push(['a:baja', textoDescarga(video.video_id), () => descargar(video.video_id, video.title), icono('bajar')]);
   }
   const antes = foco && foco.dataset.id, firma = lista.map(l => l[1]).join();
   if ($('acciones').dataset.firma === firma && $('acciones').children.length) return;
@@ -111,6 +111,7 @@ function enfocar(b, como) {
   if (activa) Object.assign(luz.style, { width: activa.offsetWidth + 'px', transform: `translateX(${activa.offsetLeft}px)` });
   luz.className = b === activa ? 'fuerte' : '';
   if (como === 'no') return;
+  if (document.body.classList.contains('ligero')) como = 'instant'; // una tele no alcanza a dibujar el deslizamiento: se ve trabado y tarda más
   fila.scrollTo({ left: b.offsetLeft - (fila.clientWidth - b.offsetWidth) / 2, behavior: como });
   contenido.scrollTo({ top: contenido.contains(b) ? (b.closest('.estante') || fila).offsetTop : 0, behavior: como });
 }
@@ -159,7 +160,7 @@ function vestir(cuadro, imagen, c) {
     i.onload = () => { if (i.naturalWidth === 120) sinFoto(); }; // YouTube manda un cuadro gris de 120 px si no hay miniatura
     cuadro.prepend(i);
     if (c.logo) i.after(logo('chico'));
-  } else if (c.logo) cuadro.prepend(foto(c.logo, 'suave'), logo(''));
+  } else if (c.logo) cuadro.prepend(foto(chiquita(c.logo), 'suave'), logo(''));
   else cuadro.prepend([...(c.nombre || '?')][0].toUpperCase());
 }
 
@@ -175,15 +176,23 @@ function tarjeta(id, titulo, detalle, imagen, c, alPresionar, opciones) {
   return b;
 }
 
+/** Marcas de la esquina: vivo, IA, niños y favorito. */
+function sellar(b, c) {
+  const viejos = b.querySelector('.sellos'), sellos = nodo('span', 'sellos');
+  if (c.vivo) sellos.appendChild(nodo('i', 'vivo', 'VIVO'));
+  if (esIA(c)) sellos.appendChild(nodo('i', '', 'IA'));
+  if (!enNinos() && aptos().includes(c.id)) sellos.appendChild(icono('nino'));
+  if (!enNinos() && favoritos().includes(c.id)) sellos.appendChild(icono('corazon', 'lleno'));
+  if (viejos) viejos.remove();
+  b.firstChild.appendChild(sellos);
+}
+
 function tarjetaCanal(c) {
   const p = programaDe(c), b = tarjeta(c.id, c.nombre, p.titulo, p.imagen, c, () => {
     cerrarMenu();
     if (c === ch) Sonido.cerrar(); else sintonizar(canales.indexOf(c));
   }, () => opcionesCanal(c));
-  const sellos = nodo('span', 'sellos');
-  if (!enNinos() && aptos().includes(c.id)) sellos.appendChild(icono('nino'));
-  if (!enNinos() && favoritos().includes(c.id)) sellos.appendChild(icono('corazon', 'lleno'));
-  b.firstChild.appendChild(sellos);
+  sellar(b, c);
   if (c.lista) { b.canal = c; mirar.observe(b); }
   return b;
 }
@@ -197,7 +206,7 @@ const tarjetaArchivo = (c, f) => tarjeta('f:' + f.ruta, nombreDe(f.ruta), c.nomb
   sintonizar(canales.indexOf(c));
 });
 
-const tarjetaVideo = (v, i) => tarjeta('v:' + v.id, v.titulo, v.canal, miniatura(v.id), { nombre: v.titulo }, () => {
+const tarjetaVideo = (v, i) => tarjeta('v:' + v.id, v.titulo, hechoConIA(v.titulo) ? v.canal + ', hecho con IA' : v.canal, miniatura(v.id), { nombre: v.titulo }, () => {
   cerrarMenu();
   poner({ id: 'suelto', videos: busqueda.videos.map(x => x.id), i, titulo: v.titulo, nombre: v.canal });
 }, Nativo.descargar && (() => abrirOpciones(v.titulo, [[textoDescarga(v.id), () => descargar(v.id, v.titulo), 'bajar']])));
@@ -229,6 +238,7 @@ async function traerPortada(b) {
   } catch (e) { portadasFallan = true; return; } // sin internet o sin cuota: se quedan los logos
   const p = programaDe(c);
   if (p.imagen) vestir(b.firstChild, p.imagen, c);
+  sellar(b, c);
   b.querySelector('.detalle').textContent = p.titulo || '\u00a0';
 }
 
@@ -272,22 +282,29 @@ const VISTAS = {
     estante('Favoritos', canales.filter(c => favoritos().includes(c.id)).map(tarjetaCanal));
     estante('Vistos hace poco', vistos.map(([c]) => tarjetaCanal(c)));
     estante('Mis videos', canales.filter(c => c.files).map(tarjetaCanal));
-    estante('Para descubrir', canales.filter(c => c.seccion === 'Para descubrir').map(tarjetaCanal));
+    estante('Para descubrir', canales.filter(c => c.seccion === 'Para descubrir' && !esIA(c)).map(tarjetaCanal));
+  },
+
+  tele() {
+    for (const [titulo, seccion] of [['Tele de México en vivo', 'Tele en vivo'], ['Películas gratis', 'Películas']]) estante(titulo, canales.filter(c => c.seccion === seccion).map(tarjetaCanal));
+    estante('Tus apps', apps.map((nombre, i) => tarjeta('app:' + i, nombre, 'Abrir', 'app/' + i, { nombre }, () => Nativo.abrirApp(i))));
   },
 
   canales() {
     const mios = canales.filter(c => c.seccion === 'Mis canales');
     if (!mios.length) {
       vacio('Aquí aparecen los canales de YouTube a los que estás suscrito, ordenados por tema.');
-      return renglon('', pastilla('google', 'Entrar con Google', botonGoogle));
+      renglon('', pastilla('google', 'Entrar con Google', botonGoogle));
     }
-    for (const [nombre, cs] of porTema(mios)) estante(nombre, cs.map(tarjetaCanal), cs.length);
+    for (const [nombre, cs] of porTema(mios.filter(c => !esIA(c)))) estante(nombre, cs.map(tarjetaCanal), cs.length);
+    const ia = canales.filter(esIA);
+    estante('Hechos con IA', ia.map(tarjetaCanal), ia.length);
   },
 
   ninos() {
     renglon('', pastilla('ninos', 'Activar modo niños', pedirClave, icono('nino')));
     estante('Lo que pueden ver', canales.filter(c => aptos().includes(c.id)).map(tarjetaCanal));
-    estante('Canales para niños', canales.filter(c => c.seccion === 'Para niños').map(tarjetaCanal));
+    estante('Canales para niños', canales.filter(c => c.seccion === 'Para niños' && !esIA(c)).map(tarjetaCanal));
     vacio(`Marca un canal como apto para niños ${Nativo.web ? 'con clic derecho, o dejándolo presionado' : 'con el botón ☰'}. En el modo niños solo se ven esos.`);
   },
 
@@ -324,6 +341,7 @@ const VISTAS = {
     const n = canales.filter(c => c.seccion === 'Mis canales').length;
     renglon('suelta', Google.dentro() ? ajuste('google', 'Salir de Google', n + ' suscripciones', botonGoogle) : ajuste('google', 'Entrar con Google', 'Trae tus suscripciones', botonGoogle));
     renglon('suelta', ajuste('ninos', 'Modo niños', 'Solo los canales que marcaste', pedirClave));
+    renglon('suelta', ajuste('recorrido', 'Cómo usar el control', 'Repasar los botones', abrirRecorrido));
     if (control) renglon('suelta', ajuste('control', 'Usar mi celular como control', control.codigo, abrirControl));
     for (const a of Nativo.ajustes || []) renglon('suelta', ajuste(...a));
   },
@@ -395,7 +413,20 @@ function opcionesCanal(c) {
   abrirOpciones(c.nombre, [
     [favoritos().includes(c.id) ? 'Quitar de favoritos' : 'Agregar a favoritos', () => marcar('favoritos', c), 'corazon'],
     [aptos().includes(c.id) ? 'Quitar de niños' : 'Apto para niños', () => marcar('aptos', c), 'nino'],
+    ...(c.files ? [] : [[esIA(c) ? 'No está hecho con IA' : 'Está hecho con IA', () => marcarIA(c), 'ia']]),
   ]);
+}
+
+function marcarIA(c) {
+  mem.guardar('ia', { ...mem.leer('ia', {}), [c.id]: !esIA(c) });
+  Sonido.elegir();
+  actualizar();
+}
+
+/** Las apps instaladas en la tele; las manda la parte nativa. */
+function ponerApps(nombres) {
+  apps = nombres;
+  if (visible('menu') && pestana === 'tele') pintarMenu(foco && foco.dataset.id);
 }
 
 function abrirOpciones(titulo, opciones) {

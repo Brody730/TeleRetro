@@ -1,6 +1,18 @@
 'use strict';
 // Canales que ya vienen puestos. Todos permiten ver sus videos fuera de YouTube (revisado en diciembre de 2026).
 const CATALOGO = [
+  // Los de `vivo` son la transmisión que la propia televisora pone en YouTube, no retransmisiones de otros.
+  { seccion: 'Tele en vivo', id: 'vivo:UCqaOSuXiGdnuoqXBda-XD2A', vivo: 'UCqaOSuXiGdnuoqXBda-XD2A', nombre: 'Canal Once', logo: 'https://yt3.googleusercontent.com/PJhIJnCc1wWOurUWLyD0St_1pb3wPt7pH7C4oZVFclQMi5JdJfA-bELr3Va6sCuSjnqoJqzqww=s240-c-k-c0x00ffffff-no-rj' },
+  { seccion: 'Tele en vivo', id: 'vivo:UCl5JKSQsl-_WSU1rz7_BCJA', vivo: 'UCl5JKSQsl-_WSU1rz7_BCJA', nombre: 'Imagen TV', logo: 'https://yt3.googleusercontent.com/RbvEO-DZah8TNIwdJA7kGY6hFeEwPM4Og18oqKByUE4-qk9Q4rtMflcEY7WEaVL9zrmCunqHug=s240-c-k-c0x00ffffff-no-rj' },
+  { seccion: 'Tele en vivo', id: 'vivo:UCo1nfa1JKNqtcUyLjLwTiIw', vivo: 'UCo1nfa1JKNqtcUyLjLwTiIw', nombre: 'Multimedios', logo: 'https://yt3.googleusercontent.com/ytc/AIdro_k_I0iTeZLhP_tm3tXrvRroluPTmFPqAtp2e353c3tOCNHw=s240-c-k-c0x00ffffff-no-rj' },
+  { seccion: 'Tele en vivo', id: 'vivo:UCUsm-fannqOY02PNN67C0KA', vivo: 'UCUsm-fannqOY02PNN67C0KA', nombre: 'N+ Foro', logo: 'https://yt3.googleusercontent.com/LS9cwO8HbaSm2eut9R5cQaz9eARzkWkoimKs4RQm5x6CDH9tCfYhsTw4yj-uq5Rz4GU3ZZC8WQ=s240-c-k-c0x00ffffff-no-rj' },
+  { seccion: 'Tele en vivo', id: 'vivo:UCUP6qv-_EIL0hwTsJaKYnvw', vivo: 'UCUP6qv-_EIL0hwTsJaKYnvw', nombre: 'Azteca Noticias', logo: 'https://yt3.googleusercontent.com/8vYy-7fhWLi-ATklYbT1DRz9rmr_OEO7x8ar-BWGgfhVRpiYf0ioHvNYD8orGPBGtkVAsKfVfw=s240-c-k-c0x00ffffff-no-rj' },
+  { seccion: 'Tele en vivo', id: 'vivo:UCRujF_YxVVFmTRWURQH-Cww', vivo: 'UCRujF_YxVVFmTRWURQH-Cww', nombre: 'Televisa Guadalajara', logo: 'https://yt3.googleusercontent.com/dL6Tfimqn2dP5oj39OaRTuD2wz8JcL9C9Sno99pimS-0tU7T6S2sHglUm6ABBR2vMnyz5PNiNw=s240-c-k-c0x00ffffff-no-rj' },
+  { seccion: 'Tele en vivo', id: 'vivo:UCh5MQwi8K56I453DeQ3erDw', vivo: 'UCh5MQwi8K56I453DeQ3erDw', nombre: 'El Chavo del 8', logo: 'https://yt3.googleusercontent.com/R3qnM27ndE-PmTCDmsYbQgJXipnySuBR25ynL-HPKzz6KFtm44qzQ886uwXmLNt_d0S9ErLvGvI=s240-c-k-c0x00ffffff-no-rj' },
+  { seccion: 'Películas', id: 'UC5ZhmzvHIy0DR2vGKr-Svyg', nombre: 'Cinépolis Channel', logo: 'https://yt3.googleusercontent.com/9LzETIjojUyJgHRs8KRVC1wdWlOfTeHk5R7gYxM7ZZJ6BF-dQaOog4VMZOYnDaIOAcDI90Rs3Q=s240-c-k-c0x00ffffff-no-rj' },
+  { seccion: 'Películas', id: 'UC9siLvJBvmESA3zNS9Jnxbw', nombre: 'Runtime', logo: 'https://yt3.googleusercontent.com/P8cyFHqycwASTh4ByvxO3Bn4oEC6ZsDiooBkjTY_rj_sVLIABGTrgaB3wdqqfdGH0doUnzq1rw=s240-c-k-c0x00ffffff-no-rj' },
+  { seccion: 'Películas', id: 'UC416zKOTzMTIHxRtUeN6Ciw', nombre: 'Swen Films', logo: 'https://yt3.googleusercontent.com/yt7dNJYRiTJujF4noP7NUAg7oyBIONEIU_UBHe2kExrW8tbu7QeL9r9jJLmsuuLeTr40mik6Nw=s240-c-k-c0x00ffffff-no-rj' },
+  { seccion: 'Películas', id: 'UCtxuSjOTho2cYiRdae9X21g', nombre: 'Canela TV', logo: 'https://yt3.googleusercontent.com/gYH-Dg_4xfc2leQVFUitMj874UhcIKq08eXMz6k52_YxGww2eqMH0yg6o-df3yXMXV_a9ne8Tlk=s240-c-k-c0x00ffffff-no-rj' },
   { seccion: 'Para descubrir', id: 'UCQ1GpKa15ulyoQuxz7H4rng', nombre: 'DW Documental', logo: 'https://yt3.googleusercontent.com/6OSKHWpd76qqh1U3LtjqALFgUtlic_o4K6j53bVnFzAEWvOpNlr-JpOUDXHid5SVrjoVwOEElQ=s240-c-k-c0x00ffffff-no-rj' },
   { seccion: 'Para descubrir', id: 'UCnmlG_YzRYzWzJbW2oDn_ow', nombre: 'National Geographic', logo: 'https://yt3.googleusercontent.com/GC-FpT0nbV0nuF_QXKzaNHTV545TR1gQfULZaZOYgf58D8AfDxWanLlaQU366UKq44DadPMC=s240-c-k-c0x00ffffff-no-rj' },
   { seccion: 'Para descubrir', id: 'UCZcvCpFcLxOKGbMocVgLjEA', nombre: 'En Pocas Palabras', logo: 'https://yt3.googleusercontent.com/ytc/AIdro_nBMZVFA7nkIFmtpBgbz0LE59y9wmj9AusPTlzeUhW3DA=s240-c-k-c0x00ffffff-no-rj' },

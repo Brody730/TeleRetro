@@ -33,7 +33,7 @@ Las apps no están firmadas con un certificado de pago, así que el sistema avis
 
 ### LG, Samsung y otras teles con navegador
 
-Abre TeleRetro en la compu y entra desde el navegador de la tele a la dirección que sale en Ajustes > Usar mi celular como control, sin el `/control` del final. Por ejemplo `http://192.168.1.38:8123`.
+Abre TeleRetro en la compu y entra desde el navegador de la tele a la dirección que sale en Ajustes > Usar mi celular como control, sin el `/control` del final. Por ejemplo `http://192.168.1.50:8123`.
 
 Si la quieres como app con su icono (es la misma, solo recuerda la dirección):
 
@@ -134,13 +134,18 @@ Git ignora `acceso-google.js` y el `TeleRetro.apk` de esta carpeta, que lleva tu
 ## El menú
 
 - **Inicio:** tus favoritos, lo que viste hace poco y canales para descubrir.
-- **Mis canales:** tus suscripciones por tema. El tema lo pone YouTube, así que alguno puede caer en un lugar raro.
+- **Tele y cine:** canales de México que transmiten en vivo por YouTube, películas completas que sus dueños ponen gratis y, en Android, accesos a las apps que ya tienes (Netflix, Disney+ y demás se abren en su propia app, con tu cuenta).
+- **Mis canales:** tus suscripciones por tema, y aparte las hechas con IA. El tema lo pone YouTube, así que alguno puede caer en un lugar raro.
 - **Niños:** los canales que ya marcaste y otros recomendados. Aquí se activa el modo niños.
 - **Mis videos:** la USB y las descargas.
 - **Buscar:** tus canales aparecen mientras escribes; los videos de YouTube, al presionar Buscar. Necesita entrar con Google, que da unas 100 búsquedas al día.
-- **Ajustes:** cuenta de Google, modo niños y control desde el celular.
+- **Ajustes:** cuenta de Google, modo niños, el recorrido del control y usar el celular como control.
 
 **Favoritos y niños:** ponte sobre un canal y presiona ☰ (en la compu, clic derecho). Los marcados como aptos son los únicos de YouTube que se ven en el modo niños. Ahí no se puede buscar ni descargar.
+
+**Hechos con IA:** se marcan solos cuando el canal o su video más nuevo lo dicen, o cuando el autor se lo declaró a YouTube. Muchos no lo dicen: márcalos con ☰ > Está hecho con IA. Llevan la etiqueta IA y salen hasta el final al cambiar de canal.
+
+**Canales en vivo:** no tienen cortes ni se pueden adelantar. Si uno dice Sin señal, la televisora dejó de transmitir en YouTube. Las listas de IPTV que circulan no se incluyen: mezclan señales oficiales con retransmisiones piratas.
 
 ## Control
 
@@ -151,7 +156,7 @@ Git ignora `acceso-google.js` y el `TeleRetro.apk` de esta carpeta, que lleva tu
 | OK | Enter | Menú |
 | Play | Espacio | Pausa tus videos y los que buscaste; los canales van al aire |
 | ⏪ y ⏩ | | Salta 30 segundos |
-| Menú (☰) | M | Favorito y apto para niños; en modo niños pide la clave para salir |
+| Menú (☰) | M | Menú; sobre un canal, favorito, apto para niños y hecho con IA; en modo niños pide la clave para salir |
 | Volumen | + y - | Sube y baja el volumen |
 | Atrás | Esc | Cierra el menú o sale de la app (en modo niños pide la clave) |
 

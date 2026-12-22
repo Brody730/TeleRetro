@@ -48,18 +48,26 @@ function porTema(canales) {
   return resto.length ? [...suma, ['Más canales', resto]] : suma;
 }
 
-/** Orden para cambiar de canal: favoritos, lo que funciona sin internet, suscripciones y catálogo. En modo niños solo lo aprobado. */
-function armarCanales({ files, suscritos, catalogo, favoritos, aptos, ninos }) {
+// YouTube casi nunca avisa. Se busca lo que el canal dice de sí mismo; hablar de la IA no cuenta, solo estar hecho con ella.
+const CON_IA = /\b(generad|cread|hech|producid|animad)[oa]s? (\w+mente )?(con|por|usando|mediante) (ia|ai|inteligencia artificial)\b|\b(videos?|historias?|musica|canciones|imagenes|voz|voces|animaciones|peliculas?) (con|por) (ia|inteligencia artificial)\b|\bai[- ]generated\b|\b(made|created|generated) (with|by|using) (ai|artificial intelligence)\b|\bai (music|videos?|stories|covers?|animations?)\b/;
+function hechoConIA(texto) {
+  const t = sinAcentos(texto || ''), m = CON_IA.exec(t);
+  return !!m && !/\b(no|nada|sin|nunca|jamas|ningun\w*|not|never|without)\b[^.\n]*$/.test(t.slice(Math.max(0, m.index - 40), m.index));
+}
+
+/** Orden para cambiar de canal: favoritos, lo que funciona sin internet, suscripciones y catálogo; lo hecho con IA, hasta el final. En modo niños solo lo aprobado. */
+function armarCanales({ files, suscritos, catalogo, favoritos, aptos, ninos, esIA = () => false }) {
   const mios = new Set(suscritos.map(c => c.id));
   const todos = [
     ...leerCarpetas(files).map(c => ({ ...c, seccion: 'Mis videos' })),
     ...suscritos.map(c => ({ ...c, seccion: 'Mis canales' })),
     ...catalogo.filter(c => !mios.has(c.id)),
     // UULF + id = solo videos largos del canal, sin Shorts ni directos.
-  ].map(c => (c.files ? c : { ...c, lista: 'UULF' + c.id.slice(2) }));
+  ].map(c => (c.files || c.vivo ? c : { ...c, lista: 'UULF' + c.id.slice(2) }));
   if (ninos) return todos.filter(c => aptos.includes(c.id) || (c.files && sinAcentos(c.nombre) === 'ninos'));
   const fav = c => favoritos.includes(c.id);
-  return [...todos.filter(fav), ...todos.filter(c => !fav(c))];
+  const resto = todos.filter(c => !fav(c));
+  return [...todos.filter(fav), ...resto.filter(c => !esIA(c)), ...resto.filter(esIA)];
 }
 
 /** De qué canales se guardan videos solos: los cinco que más ves (cinco minutos o más) y, si faltan, tus favoritos. */
@@ -79,4 +87,4 @@ function avanzar(claves, i, t, duraciones) {
   return { i, t };
 }
 
-if (typeof module !== 'undefined') module.exports = { leerCsv, tema, porTema, armarCanales, comerciales, preferidos, esFoto, avanzar };
+if (typeof module !== 'undefined') module.exports = { leerCsv, tema, hechoConIA, porTema, armarCanales, comerciales, preferidos, esFoto, avanzar };

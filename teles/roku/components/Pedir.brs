@@ -9,7 +9,7 @@ sub pedir()
     q.SetMessagePort(puerto)
     q.SetUrl(base)
     if not q.AsyncGetToString() then
-        m.top.error = "Esa dirección no sirve. Escribe algo como 192.168.1.38"
+        m.top.error = "Esa dirección no sirve. Escribe algo como 192.168.1.50"
         return
     end if
     r = wait(8000, puerto)

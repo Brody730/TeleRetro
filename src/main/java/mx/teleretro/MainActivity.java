@@ -2,13 +2,19 @@ package mx.teleretro;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
@@ -38,8 +44,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -53,6 +61,7 @@ public class MainActivity extends Activity {
 
     private final Handler reloj = new Handler(Looper.getMainLooper());
     private volatile List<File> archivos = new ArrayList<>();
+    private volatile List<ResolveInfo> apps = new ArrayList<>();
     private WebView web;
     private VideoView video;
     private boolean lista;
@@ -112,7 +121,14 @@ public class MainActivity extends Activity {
             js("despertar()");
             avisarControl();
             buscarArchivos();
+            buscarApps();
         }
+    }
+
+    /** Un Fire TV Stick tiene 1 GB de memoria: si le falta para otra app, TeleRetro se cierra. Al volver sigue donde ibas. */
+    @Override public void onTrimMemory(int nivel) {
+        super.onTrimMemory(nivel);
+        if (nivel >= TRIM_MEMORY_BACKGROUND) finish();
     }
 
     @Override protected void onStop() {
@@ -219,6 +235,45 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ---- Las otras apps de la tele ----
+
+    /** Las que instaló la persona. La lista se manda a la página en vez de ofrecerse en el puente, para que el iframe de YouTube no la vea. */
+    private void buscarApps() {
+        new Thread(() -> {
+            PackageManager pm = getPackageManager();
+            List<ResolveInfo> halladas = new ArrayList<>();
+            Set<String> vistas = new HashSet<>();
+            vistas.add(getPackageName());
+            JSONArray nombres = new JSONArray();
+            for (String tipo : new String[] {Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER}) {
+                for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(tipo), 0)) {
+                    if ((r.activityInfo.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0 || !vistas.add(r.activityInfo.packageName)) continue;
+                    halladas.add(r);
+                    nombres.put(r.loadLabel(pm).toString());
+                }
+            }
+            runOnUiThread(() -> {
+                apps = halladas;
+                js("ponerApps(" + nombres + ")");
+            });
+        }).start();
+    }
+
+    /** El cartel de la app o, si no trae, su icono al centro. */
+    private byte[] cartel(ResolveInfo r) {
+        PackageManager pm = getPackageManager();
+        Drawable d = r.activityInfo.loadBanner(pm);
+        boolean ancho = d != null;
+        if (!ancho) d = r.loadIcon(pm);
+        Bitmap b = Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888);
+        if (ancho) d.setBounds(0, 0, 320, 180); else d.setBounds(110, 40, 210, 140);
+        d.draw(new Canvas(b));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        b.compress(Bitmap.CompressFormat.PNG, 100, out);
+        b.recycle();
+        return out.toByteArray();
+    }
+
     // ---- El celular como control ----
 
     /** El mismo código siempre, para no tener que volver a conectar el celular. */
@@ -273,7 +328,7 @@ public class MainActivity extends Activity {
     /** Solo acepta números de la lista ya revisada, nunca rutas: el iframe de YouTube también puede ver este objeto. */
     private class Nativo {
         @JavascriptInterface public void listo() {
-            runOnUiThread(() -> { lista = true; avisarControl(); buscarArchivos(); });
+            runOnUiThread(() -> { lista = true; avisarControl(); buscarArchivos(); buscarApps(); });
         }
 
         @JavascriptInterface public void tocar(int id, int segundo) {
@@ -300,6 +355,18 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void saltar(int segundo) {
             runOnUiThread(() -> video.seekTo(Math.max(0, segundo) * 1000));
+        }
+
+        @JavascriptInterface public void abrirApp(int n) {
+            runOnUiThread(() -> {
+                if (n < 0 || n >= apps.size()) return;
+                ResolveInfo r = apps.get(n);
+                try {
+                    startActivity(new Intent(Intent.ACTION_MAIN).setClassName(r.activityInfo.packageName, r.activityInfo.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (ActivityNotFoundException | SecurityException e) {
+                    buscarApps(); // la desinstalaron: se vuelve a leer la lista
+                }
+            });
         }
 
         @JavascriptInterface public void salir() { runOnUiThread(MainActivity.this::finish); }
@@ -329,6 +396,7 @@ public class MainActivity extends Activity {
                     String tipo = f.getName().toLowerCase(Locale.ROOT).endsWith("png") ? "image/png" : "image/jpeg";
                     return new WebResourceResponse(tipo, null, new FileInputStream(f));
                 }
+                if (ruta.startsWith("/app/")) return new WebResourceResponse("image/png", null, new ByteArrayInputStream(cartel(apps.get(Integer.parseInt(ruta.substring(5))))));
                 String tipo = ruta.endsWith(".js") ? "text/javascript" : ruta.endsWith(".csv") ? "text/csv" : "text/html";
                 return new WebResourceResponse(tipo, "utf-8", getAssets().open(ruta.substring(1)));
             } catch (IOException | NumberFormatException | IndexOutOfBoundsException e) {

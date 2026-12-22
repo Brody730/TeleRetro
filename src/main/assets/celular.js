@@ -39,7 +39,7 @@ const DEL_CONTROL = ['arriba', 'abajo', 'izq', 'der', 'ok', 'atras', 'menu', 'pa
 function orden(o) {
   if (visible('inicio')) return;
   if (!$('panelQr').hidden && visible('panel')) { $('panel').hidden = true; return Sonido.elegir(); } // ya se conectó
-  const ventana = ['panel', 'opciones', 'clave'].some(visible);
+  const ventana = ['panel', 'opciones', 'clave', 'recorrido'].some(visible);
   if (typeof o.texto === 'string') {
     if (enNinos() || ventana) return;
     if (!visible('menu')) abrirMenu();

@@ -21,7 +21,7 @@ end sub
 sub preguntar(ayuda as string)
     d = CreateObject("roSGNode", "StandardKeyboardDialog")
     d.title = "Dirección de tu compu"
-    mensaje = ["Es la que sale en TeleRetro: Ajustes, Usar mi celular como control. Solo los números, por ejemplo 192.168.1.38"]
+    mensaje = ["Es la que sale en TeleRetro: Ajustes, Usar mi celular como control. Solo los números, por ejemplo 192.168.1.50"]
     if ayuda <> "" then mensaje.Unshift(ayuda)
     d.message = mensaje
     if m.registro.Exists("compu") then d.text = m.registro.Read("compu")

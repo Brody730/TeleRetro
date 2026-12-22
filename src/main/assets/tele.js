@@ -15,7 +15,7 @@ let suena = false, cargado = false, pausado = false, dormido = false, offline = 
 let visto = 0, espera = 0, fallos = 0, sonandoId = -1;
 let corte = null, pendiente = null, reloj = 0, asoma = 0;
 const ultimos = mem.leer('ultimos', {}); // video más nuevo de cada canal: { id: { v, t, at } }
-let yt = null, ytCarga = null, listaBuena = '', previa = '';
+let yt = null, ytApi = null, ytCarga = null, ytVivo = false, listaBuena = '', previa = '';
 let encendida = Date.now();          // la programación solo corre mientras la tele está prendida
 const duraciones = {}, listas = {};  // lo aprendido en esta sesión: segundos por video y videos por canal
 
@@ -68,7 +68,7 @@ function programaDe(c) {
     return { imagen: f.portada === undefined ? '' : rutaFoto(f.portada), titulo: nombreDe(f.ruta) };
   }
   const v = p && p.k ? { v: p.k, t: p.n } : ultimos[c.id];
-  return v && v.v ? { imagen: miniatura(v.v), titulo: v.t || '' } : { imagen: '', titulo: '' };
+  return v && v.v ? { imagen: miniatura(v.v), titulo: v.t || '' } : { imagen: '', titulo: c.vivo ? 'En vivo' : '' };
 }
 
 function ponerLogo(el, c) {
@@ -81,8 +81,11 @@ function ponerLogo(el, c) {
   img.src = c.logo;
 }
 
+/** El logo en 4 puntos: estirado queda como un degradado con sus colores, sin que la tele tenga que desenfocar nada. */
+const chiquita = src => src.replace(/=s\d+-/, '=s4-');
+
 function pintarAmbiente(c) {
-  const src = programaDe(c).imagen || c.logo;
+  const src = document.body.classList.contains('ligero') && c.logo ? chiquita(c.logo) : programaDe(c).imagen || c.logo;
   for (const img of document.querySelectorAll('.ambiente')) {
     img.referrerPolicy = 'no-referrer';
     if (src) img.src = src; else img.removeAttribute('src');
@@ -99,10 +102,16 @@ function biblioteca(l) {
   actualizar();
 }
 
+/** Manda lo que tú marcaste; si no has dicho nada, lo que declara el canal o su video más nuevo. */
+function esIA(c) {
+  const tuya = mem.leer('ia', {})[c.id];
+  return tuya === undefined ? !!(c.ia || (ultimos[c.id] || {}).ia) : tuya;
+}
+
 function armar() {
   return armarCanales({
     files, catalogo: CATALOGO, suscritos: mem.leer('suscritos', []),
-    favoritos: mem.leer('favoritos', []), aptos: mem.leer('aptos', []), ninos: mem.leer('modoNinos', false),
+    favoritos: mem.leer('favoritos', []), aptos: mem.leer('aptos', []), ninos: mem.leer('modoNinos', false), esIA,
   });
 }
 
@@ -145,7 +154,7 @@ function presentar() {
   pintarAmbiente(ch);
   ponerLogo($('cambioLogo'), ch);
   $('cambioLogo').hidden = !!ch.videos;
-  $('cambioNumero').textContent = ch.videos ? ch.nombre : canales.indexOf(ch) + 1;
+  $('cambioNumero').textContent = ch.videos ? ch.nombre : canales.indexOf(ch) + 1 + (ch.vivo ? ', en vivo' : esIA(ch) ? ', hecho con IA' : '');
   $('cambioNombre').textContent = ch.videos ? ch.titulo : ch.nombre;
   $('cambio').hidden = true;
   void $('cambio').offsetWidth; // reinicia la animación al cambiar rápido
@@ -185,13 +194,14 @@ function guardarPunto() {
   if (!ch || !cargado || corte || ch.videos) return;
   const p = ch.files
     ? { k: ch.files[idx].ruta, t: pos }
+    : ch.vivo ? { k: yt.getVideoData().video_id, t: 0, n: yt.getVideoData().title }
     : { k: (yt.getPlaylist() || [])[yt.getPlaylistIndex()], t: Math.floor(yt.getCurrentTime()), n: yt.getVideoData().title };
   if (p.k) mem.guardar('punto:' + ch.id, { ...p, at: Date.now() });
 }
 
 /** Segundos que has visto cada canal de YouTube. Sirve para guardar solos los que más ves; no sale de este aparato. */
 function contarVisto() {
-  if (ch.files || ch.videos) return;
+  if (ch.files || ch.videos || ch.vivo) return;
   const vistas = mem.leer('vistas', {});
   vistas[ch.id] = (vistas[ch.id] || 0) + 10;
   mem.guardar('vistas', vistas);
@@ -207,8 +217,10 @@ async function arrancar() {
     return tocar(va.t);
   }
   if (!await hayInternet()) { if (ch === este) sinInternet(); return; }
-  try { await cargarYT(); } catch (e) { if (ch === este) sinInternet(); return; }
+  if (ch !== este) return;
+  try { await cargarYT(ch.vivo); } catch (e) { if (ch === este) sinInternet(); return; }
   if (ch !== este || dormido) return;
+  if (ch.vivo) return; // empieza solo
   if (ch.videos) {
     previa = '';
     return yt.loadPlaylist(ch.videos, ch.i, 0);
@@ -244,7 +256,7 @@ function paso(d) {
 }
 
 function programa(d) {
-  if (!ch) return;
+  if (!ch || ch.vivo) return;
   if (!ch.files) return d > 0 ? yt && yt.nextVideo() : yt && yt.previousVideo();
   idx = (idx + d + ch.files.length) % ch.files.length;
   tocar(0);
@@ -281,19 +293,33 @@ function archivo(que, id, duracion) {
 
 // ---- YouTube ----
 
-function cargarYT() {
-  if (!ytCarga) ytCarga = new Promise((listo, fallo) => {
-    window.onYouTubeIframeAPIReady = () => {
-      const p = new YT.Player('player', {
-        playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, playsinline: 1, rel: 0, origin: location.origin },
-        events: { onReady() { yt = p; if (Nativo.web) p.setVolume(mem.leer('volumen', 100)); listo(); }, onStateChange: e => estadoYT(e.data), onError: errorYT },
-      });
-    };
+function cargarApi() {
+  if (!ytApi) ytApi = new Promise((listo, fallo) => {
+    window.onYouTubeIframeAPIReady = listo;
     const s = document.createElement('script');
     s.src = 'https://www.youtube.com/iframe_api';
-    s.onerror = () => { ytCarga = null; s.remove(); fallo(new Error('sin iframe_api')); };
+    s.onerror = () => { ytApi = null; s.remove(); fallo(new Error('sin iframe_api')); };
     document.head.appendChild(s);
   });
+  return ytApi;
+}
+
+/** Deja listo el reproductor. Con `vivo` abre lo que ese canal transmite en este momento: YouTube pide un reproductor aparte para eso. */
+async function cargarYT(vivo) {
+  await cargarApi();
+  if (ytCarga && !vivo && !ytVivo) return ytCarga;
+  if (ytCarga) ytCarga.reproductor.destroy();
+  yt = null;
+  ytVivo = !!vivo;
+  let reproductor;
+  ytCarga = new Promise(listo => {
+    reproductor = new YT.Player('player', {
+      ...(vivo && { videoId: 'live_stream' }),
+      playerVars: { autoplay: vivo ? 1 : 0, ...(vivo && { channel: vivo }), controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, playsinline: 1, rel: 0, origin: location.origin },
+      events: { onReady() { yt = reproductor; if (Nativo.web) yt.setVolume(mem.leer('volumen', 100)); listo(); }, onStateChange: e => { if (yt === reproductor) estadoYT(e.data); }, onError: () => { if (!yt || yt === reproductor) errorYT(); } },
+    });
+  });
+  ytCarga.reproductor = reproductor;
   return ytCarga;
 }
 
@@ -317,6 +343,7 @@ function estadoYT(estado) {
   suena = false;
   if (estado === YT.PlayerState.PAUSED && cargado) return pausado ? undefined : yt.playVideo(); // un canal al aire no se pausa
   if (estado !== YT.PlayerState.PLAYING) return;
+  if (ch.vivo) { $('yt').className = ''; return empezo(); }
   if (listaFallida()) return otraLista();
   listaBuena = ch.lista;
   const videos = listas[ch.lista] = yt.getPlaylist(), n = yt.getPlaylistIndex();
@@ -336,6 +363,7 @@ function estadoYT(estado) {
 function errorYT() {
   if (!ch || ch.files || dormido) return;
   pendiente = null;
+  if (ch.vivo) return avisar('Sin señal', `${ch.nombre} no está transmitiendo en este momento.`);
   if (++fallos > 5) return avisar('Sin señal', 'Este canal no deja ver sus videos fuera de YouTube.');
   yt.nextVideo();
 }
@@ -428,8 +456,8 @@ setInterval(() => {
   if (pausado) return;
   if (suena) {
     if (++visto % 10 === 0) { guardarPunto(); contarVisto(); }
-    if (visto >= CADA_CUANTO && !['menu', 'opciones', 'clave', 'panel'].some(visible)) empezarCorte();
-  } else if (!ch.files && ++espera === 8 && yt && $('aviso').hidden && listaFallida()) {
+    if (visto >= CADA_CUANTO && !ch.vivo && !['menu', 'opciones', 'clave', 'panel', 'recorrido'].some(visible)) empezarCorte(); // lo que va en vivo se perdería
+  } else if (!ch.files && ++espera === 8 && !ch.vivo && yt && $('aviso').hidden && listaFallida()) {
     otraLista();
   } else if (!ch.files && espera % 20 === 0) {
     const este = ch, estabaOffline = offline;
@@ -458,17 +486,18 @@ const enNinos = () => mem.leer('modoNinos', false);
 function tecla(t, repetida) {
   if (visible('inicio')) return;
   // Al dejar presionada una flecha solo se repite lo que sirve: cambiar de canal y recorrer el menú.
-  if (repetida && (!FLECHAS[t] || visible('clave') || (!visible('menu') && (t === 'izq' || t === 'der')))) return;
+  if (repetida && (!FLECHAS[t] || visible('clave') || visible('recorrido') || (!visible('menu') && (t === 'izq' || t === 'der')))) return;
+  if (visible('recorrido')) return teclaRecorrido(t);
   if (visible('panel')) return teclaPanel(t);
   if (visible('clave')) return teclaClave(t);
   if (visible('opciones')) return teclaOpciones(t);
   if (visible('menu')) return teclaMenu(t);
-  if (t === 'menu') return enNinos() ? pedirClave() : opcionesCanal(ch);
+  if (t === 'menu') return enNinos() ? pedirClave() : abrirMenu();
   if (t === 'atras') return enNinos() ? pedirClave() : Nativo.salir();
   if (t === 'arriba' || t === 'canalmas') return paso(1);
   if (t === 'abajo' || t === 'canalmenos') return paso(-1);
   if (t === 'ok') return abrirMenu();
-  if (corte || !cargado) return;
+  if (corte || !cargado || ch.vivo) return;
   if (t === 'der') return programa(1);
   if (t === 'izq') return programa(-1);
   if (t === 'pausa') return pausar();
@@ -498,6 +527,7 @@ function encender() {
   setTimeout(() => {
     encendida = Date.now();
     Nativo.listo();
+    if (!mem.leer('recorrido', false) && !enNinos()) abrirRecorrido();
     if (Google.dentro()) traerSuscripciones().catch(() => {}); // sin internet se queda la última lista
   }, 2600);
 }

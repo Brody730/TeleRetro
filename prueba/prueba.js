@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { leerCsv, tema, porTema, armarCanales, comerciales, preferidos, avanzar } = require('../src/main/assets/canales.js');
+const { leerCsv, tema, hechoConIA, porTema, armarCanales, comerciales, preferidos, avanzar } = require('../src/main/assets/canales.js');
 
 const id = c => 'UC' + c.repeat(22);
 const csv = `ID del canal,URL del canal,Título del canal\r\n${id('a')},http://x,Uno\r\n${id('b')},http://x,"Dos, el ""bueno"""\r\n\r\nbasura`;
@@ -30,6 +30,13 @@ assert.deepStrictEqual(grupos.map(([t, cs]) => [t, cs.length]), [['Humor', 3], [
 
 // Los favoritos van primero y no se duplican.
 assert.deepStrictEqual(nombres({ favoritos: [id('c'), 'usb:Pelis'] }), ['Pelis', 'Tres', 'Nin\u0303os', 'USB', 'Uno', 'Dos, el "bueno"']);
+
+// Lo hecho con IA va al final, aunque los favoritos mandan. Un canal en vivo no lleva lista de videos.
+const esIA = c => [id('a'), id('c')].includes(c.id);
+assert.deepStrictEqual(nombres({ esIA, favoritos: [id('c')] }), ['Tres', 'Nin\u0303os', 'Pelis', 'USB', 'Dos, el "bueno"', 'Uno']);
+assert.strictEqual(armarCanales({ ...base, catalogo: [{ id: 'vivo:' + id('b'), vivo: id('b'), nombre: 'Tele' }] }).pop().lista, undefined);
+for (const t of ['Música generada con IA', 'Historias creadas con inteligencia artificial', 'AI-generated stories', 'Todo hecho totalmente con IA', 'Los mejores videos con IA', 'AI Music 24/7']) assert(hechoConIA(t), t);
+for (const t of ['Noticias de inteligencia artificial', 'Aprende a usar la IA', 'Nada de esto está hecho con IA', 'Made without AI. Art made by hand', 'Historias con Ian', 'Caída en vivo', '', undefined]) assert(!hechoConIA(t), t);
 
 // El modo niños jamás muestra algo no aprobado, ni aunque sea favorito.
 assert.deepStrictEqual(nombres({ ninos: true, aptos: [id('c')], favoritos: [id('a')] }), ['Nin\u0303os', 'Tres']);

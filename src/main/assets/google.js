@@ -64,12 +64,15 @@ const Google = (() => {
         for (const { snippet: s } of d.items) canales.push({ id: s.resourceId.channelId, nombre: s.title, logo: (s.thumbnails.medium || s.thumbnails.default).url });
         pagina = d.nextPageToken || '';
       } while (pagina);
-      const temas = {};
+      const temas = {}, ia = {};
       for (let i = 0; i < canales.length; i += 50) {
-        const d = await api('channels', { part: 'topicDetails', maxResults: 50, id: canales.slice(i, i + 50).map(c => c.id) });
-        for (const c of d.items || []) temas[c.id] = tema(c.topicDetails && c.topicDetails.topicCategories);
+        const d = await api('channels', { part: 'topicDetails,snippet', maxResults: 50, id: canales.slice(i, i + 50).map(c => c.id) });
+        for (const c of d.items || []) {
+          temas[c.id] = tema(c.topicDetails && c.topicDetails.topicCategories);
+          ia[c.id] = hechoConIA(c.snippet.title + '\n' + c.snippet.description);
+        }
       }
-      return canales.map(c => ({ ...c, tema: temas[c.id] }));
+      return canales.map(c => ({ ...c, tema: temas[c.id], ia: ia[c.id] }));
     },
 
     /** Busca videos que se puedan ver fuera de YouTube. Google da 100 búsquedas al día. */
@@ -78,11 +81,14 @@ const Google = (() => {
       return d.items.map(v => ({ id: v.id.videoId, titulo: limpiar(v.snippet.title), canal: limpiar(v.snippet.channelTitle) }));
     },
 
-    /** El video más nuevo de un canal, para su portada. */
+    /** El video más nuevo de un canal, para su portada, y si su autor declaró que está hecho con IA. */
     async ultimo(canal) {
       for (const lista of ['UULF', 'UU']) {
         const d = await api('playlistItems', { part: 'snippet', maxResults: 1, playlistId: lista + canal.slice(2) }).catch(e => { if (e.codigo !== 404) throw e; });
-        if (d && d.items.length) return { v: d.items[0].snippet.resourceId.videoId, t: d.items[0].snippet.title };
+        if (!d || !d.items.length) continue;
+        const { resourceId: { videoId: v }, title: t, description } = d.items[0].snippet;
+        const { items: [video] } = await api('videos', { part: 'status', id: v });
+        return { v, t, ia: hechoConIA(t + '\n' + description) || !!(video && video.status.containsSyntheticMedia) };
       }
       return { v: '', t: '' };
     },
